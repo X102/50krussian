@@ -3,21 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Từ Điển Tiếng Nga thông dụng</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Từ Điển Tiếng Nga thông dụng – 50k từ</title>
+    <meta name="description" content="Tra cứu 50.000 từ tiếng Nga thông dụng nhất với nghĩa tiếng Việt, nghe phát âm, dùng được offline.">
+    <meta name="theme-color" content="#0d6efd">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="50k Nga">
+    <link href="vendor/bootstrap.min.css" rel="stylesheet">
+    <script>
+        // Áp dụng chế độ tối trước khi vẽ trang để không bị nháy
+        (function () {
+            let t = null;
+            try { t = localStorage.getItem('theme'); } catch (e) {}
+            if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-bs-theme', t);
+        })();
+    </script>
     <style>
-        :root { --primary-color: #0d6efd; --bg-color: #f0f2f5; }
-        body { background-color: var(--bg-color); font-family: 'Segoe UI', sans-serif; }
+        :root { --primary-color: #0d6efd; --bg-color: #f0f2f5; --card-bg: #fff; --card-border: #e0e0e0; --muted-bg: #f8f9fa; --example: #666; --top-bg: #fffbea; --top-border: #ffc107; }
+        [data-bs-theme="dark"] { --primary-color: #6ea8fe; --bg-color: #15171a; --card-bg: #212529; --card-border: #343a40; --muted-bg: #2b3035; --example: #adb5bd; --top-bg: #2c2a1f; --top-border: #b38800; }
+        body { background-color: var(--bg-color); font-family: 'Segoe UI', system-ui, sans-serif; }
 
         /* --- THANH CÔNG CỤ --- */
         .sticky-header {
             position: sticky; top: 0; z-index: 1000;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(5px);
-            border-bottom: 1px solid #ddd;
+            background: color-mix(in srgb, var(--card-bg) 94%, transparent);
+            backdrop-filter: blur(6px);
+            border-bottom: 1px solid var(--card-border);
             padding: 10px 0;
             box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
+        .search-wrap { position: relative; }
+        .search-wrap .form-control { padding-right: 2.2rem; }
+        #clearSearch { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 1.2rem; color: #888; display: none; line-height: 1; }
+        .kbd-hint { font-size: .7rem; color: #999; }
+        .tool-btn { white-space: nowrap; }
 
         /* --- BỐ CỤC MASONRY --- */
         .masonry-container { column-count: 1; column-gap: 15px; }
@@ -25,65 +47,80 @@
         @media (min-width: 992px) { .masonry-container { column-count: 3; } }
         @media (min-width: 1200px) { .masonry-container { column-count: 4; } }
 
+        /* --- THẺ ĐANG TRA (luôn ở đầu) --- */
+        #topCards { display: grid; gap: 15px; grid-template-columns: 1fr; margin-bottom: 15px; align-items: start; }
+        @media (min-width: 992px) { #topCards.two { grid-template-columns: 1fr 1fr; } }
+        #topCards:empty { display: none; }
+        .word-card.top-card { border: 2px solid var(--top-border); background: var(--top-bg); }
+        .word-card.top-card .meaning-collapsed { max-height: 260px; }
+        .match-tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: var(--top-border); color: #212529; margin-bottom: 6px; }
+        .match-tag.gray { background: #adb5bd; }
+
         /* --- THẺ TỪ VỰNG --- */
         .word-card {
             break-inside: avoid;
-            background: white; border-radius: 10px; margin-bottom: 15px;
-            border: 1px solid #e0e0e0;
+            background: var(--card-bg); border-radius: 10px; margin-bottom: 15px;
+            border: 1px solid var(--card-border);
             box-shadow: 0 2px 4px rgba(0,0,0,0.02);
             position: relative; overflow: hidden; transition: transform 0.2s;
         }
+        #topCards .word-card { margin-bottom: 0; }
         .word-card:hover { border-color: #b0c4de; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-        .word-card.no-meaning { background: #fafafa; border-style: dashed; }
+        .word-card.no-meaning { border-style: dashed; }
 
-        .lemma { font-size: 1.4rem; font-weight: 700; color: var(--primary-color); cursor: pointer; }
+        .lemma { font-size: 1.4rem; font-weight: 700; color: var(--primary-color); cursor: pointer; display: inline-block; }
         .lemma:hover { text-decoration: underline; }
-        
+        .top-card .lemma { font-size: 1.8rem; }
+        .fav-btn { border: 0; background: transparent; font-size: 1.25rem; line-height: 1; color: #bbb; padding: 0 4px; vertical-align: middle; }
+        .fav-btn.on { color: #f5b301; }
+        .kind-tag { font-size: .75rem; background: #e7f1ff; color: #0a58ca; border-radius: 4px; padding: 1px 6px; margin-left: 4px; vertical-align: middle; }
+        [data-bs-theme="dark"] .kind-tag { background: #1d2f4d; color: #9ec5fe; }
+
         /* --- NỘI DUNG & NÚT XEM THÊM --- */
-        .meaning-wrapper { position: relative; font-size: 0.95rem; color: #333; line-height: 1.5; }
+        .meaning-wrapper { position: relative; font-size: 0.95rem; line-height: 1.5; }
         .meaning-collapsed {
             max-height: 120px; overflow: hidden;
             mask-image: linear-gradient(180deg, #000 60%, transparent);
             -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
         }
         .toggle-btn {
-            display: none; width: 100%; background: #f8f9fa; border: none;
-            border-top: 1px solid #eee; padding: 5px 0;
+            display: none; width: 100%; background: var(--muted-bg); border: none;
+            border-top: 1px solid var(--card-border); padding: 5px 0;
             color: var(--primary-color); font-size: 0.85rem; font-weight: 600;
             cursor: pointer; transition: background 0.2s;
         }
-        .toggle-btn:hover { background: #e9ecef; }
+        .toggle-btn:hover { filter: brightness(0.95); }
 
         /* Style Format Từ điển */
         .stress { color: #d63384; font-weight: bold; }
-        .example { display: block; margin-top: 4px; color: #666; font-style: italic; font-size: 0.9em; padding-left: 10px; border-left: 2px solid #eee; }
-        .rank-badge { float: right; font-size: 0.75rem; background: #eee; padding: 2px 6px; border-radius: 4px; color: #555; }
-        .word-card .btn-light { border: 1px solid #eee; transition: all 0.2s; }
-        .word-card .btn-light:hover { background-color: #e9ecef; border-color: #cbd3da; transform: translateY(-1px); }
+        .example { display: block; margin-top: 4px; color: var(--example); font-style: italic; font-size: 0.9em; padding-left: 10px; border-left: 2px solid var(--card-border); }
+        .rank-badge { float: right; font-size: 0.75rem; background: var(--muted-bg); padding: 2px 6px; border-radius: 4px; color: #888; }
+        .ext-links { font-size: .82rem; line-height: 1.9; }
+        .ext-links a { text-decoration: none; margin-right: 2px; }
+        .ext-links a:not(:last-child)::after { content: " ·"; color: #aaa; }
+        .word-card .btn-light { border: 1px solid var(--card-border); transition: all 0.2s; }
+        .word-card .btn-light:hover { transform: translateY(-1px); }
+        .mt-box { font-size: .92rem; background: var(--muted-bg); border-radius: 8px; padding: 8px 10px; }
+        .lemma-link { font-weight: 600; cursor: pointer; }
+
+        .hint-bar { font-size: .9rem; }
+        .hist-chip { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--card-border); cursor: pointer; font-size: .9rem; }
+        .hist-chip:hover { border-color: var(--primary-color); }
 
         /* --- NÚT ĐIỀU HƯỚNG (SCROLL BUTTONS) --- */
         .scroll-btn {
-            position: fixed; right: 30px; width: 45px; height: 45px;
+            position: fixed; right: 20px; width: 45px; height: 45px;
             border-radius: 50%; border: none; font-size: 20px;
             box-shadow: 0 4px 10px rgba(0,0,0,0.2);
             display: none; z-index: 999; cursor: pointer;
             transition: transform 0.2s, background 0.2s;
         }
         .scroll-btn:hover { transform: scale(1.1); }
-        
-        #btnScrollTop { bottom: 85px; background: #343a40; color: white; } /* Nút lên nằm trên */
-        #btnScrollBottom { bottom: 30px; background: var(--primary-color); color: white; } /* Nút xuống nằm dưới */
+        #btnScrollTop { bottom: 85px; background: #343a40; color: white; }
+        #btnScrollBottom { bottom: 30px; background: var(--primary-color); color: white; }
 
-        #selectionSpeakBtn::after {
-            content: "";
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            margin-left: -5px;
-            border-width: 5px;
-            border-style: solid;
-            border-color: #212529 transparent transparent transparent; /* Màu đen trùng màu nút */
-        }
+        #selectionBar { display: none; position: fixed; z-index: 9999; top: 0; left: 0; }
+        #selectionBar .btn { font-weight: 600; }
 
         /* Hiệu ứng thẻ đang được đọc (Playlist) */
         .word-card.reading-active {
@@ -93,68 +130,91 @@
             transform: scale(1.02);
             z-index: 10;
         }
+        [data-bs-theme="dark"] .word-card.reading-active { background-color: #1d2f4d !important; }
 
-        /* Nút đọc toàn bộ trên Header */
-        #btnPlayAll {
-            min-width: 45px;
-            transition: all 0.3s;
-        }
+        #btnPlayAll { min-width: 42px; transition: all 0.3s; }
         .playing-state {
-            background-color: #dc3545 !important; /* Màu đỏ khi đang chạy để bấm dừng */
-            border-color: #dc3545 !important;
-            color: white !important;
+            background-color: #dc3545 !important; border-color: #dc3545 !important; color: white !important;
             animation: pulse 1.5s infinite;
         }
-
         @keyframes pulse {
             0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
             70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
             100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
         }
-
+        #loadProgress { max-width: 320px; margin: 0 auto; }
+        #offlineBadge { font-size: .72rem; }
+        #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2000; display: none; }
     </style>
 </head>
 <body>
 
 <div class="sticky-header">
-    <div class="container-fluid px-4">
+    <div class="container-fluid px-3 px-md-4">
         <div class="row align-items-center g-2">
-            <div class="col-12 col-md-3">
-                <div class="fw-bold text-primary fs-5">50k Từ Tiếng Nga Thông Dụng</div>
-                <small class="text-muted" id="statusDisplay">Đang tải...</small>
+            <div class="col-12 col-lg-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="fw-bold text-primary fs-5">50k Từ Tiếng Nga Thông Dụng</div>
+                    <small class="text-muted" id="statusDisplay">Đang tải...</small>
+                    <span id="offlineBadge" class="badge text-bg-success ms-1" style="display:none" title="Đã lưu, tra được khi không có mạng">offline ✓</span>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="openSettings()" title="Cài đặt">⚙️</button>
             </div>
-            <div class="col-6 col-md-6">
-                <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm từ (nguyên thể) hoặc nghĩa...">
+            <div class="col-12 col-md-7 col-lg-5">
+                <div class="search-wrap">
+                    <input type="search" id="searchInput" class="form-control" autocomplete="off" autocapitalize="off" spellcheck="false"
+                           placeholder="Gõ từ tiếng Nga (kể cả dạng chia: книги, пошёл…) hoặc nghĩa tiếng Việt" aria-label="Tìm từ">
+                    <button id="clearSearch" title="Xoá (Esc)" aria-label="Xoá">×</button>
+                </div>
+                <div class="kbd-hint d-none d-md-block mt-1">Phím <b>/</b> để tìm · <b>Esc</b> để xoá · nháy đúp vào từ Nga bất kỳ trong thẻ để tra</div>
             </div>
-            <div class="col-6 col-md-3 d-flex">
-            <button id="btnPlayAll" class="btn btn-outline-success me-2" onclick="togglePlayAll()" title="Đọc toàn bộ trang">
-                ▶
-            </button>
-            <input type="number" id="rankInput" class="form-control me-2" placeholder="STT" min="1">
-            <button class="btn btn-primary" onclick="jumpToRank()">Go</button>
+            <div class="col-12 col-md-5 col-lg-4 d-flex gap-1 justify-content-md-end">
+                <button id="btnSaved" class="btn btn-outline-warning tool-btn" onclick="toggleSavedView()" title="Từ đã lưu">★ <span id="savedCount">0</span></button>
+                <button class="btn btn-outline-secondary tool-btn" onclick="randomWord()" title="Từ ngẫu nhiên">🎲</button>
+                <button id="btnPlayAll" class="btn btn-outline-success" onclick="togglePlayAll()" title="Đọc toàn bộ trang">▶</button>
+                <input type="number" id="rankInput" class="form-control" style="max-width:90px" placeholder="STT" min="1" aria-label="Số thứ tự">
+                <button class="btn btn-primary" onclick="jumpToRank()">Go</button>
+                <button class="btn btn-outline-secondary d-none d-lg-inline-block" onclick="openSettings()" title="Cài đặt, cài app, offline">⚙️</button>
             </div>
         </div>
     </div>
 </div>
 
-<div class="container-fluid px-4 py-3">
+<div class="container-fluid px-3 px-md-4 py-3">
+    <div id="installBanner" class="alert alert-primary d-flex align-items-center justify-content-between py-2" style="display:none !important">
+        <span>📲 Cài <b>50k Nga</b> như một ứng dụng để mở nhanh và tra từ khi không có mạng.</span>
+        <span class="text-nowrap">
+            <button class="btn btn-sm btn-primary" onclick="installApp()">Cài app</button>
+            <button class="btn btn-sm btn-link" onclick="dismissInstall()">Để sau</button>
+        </span>
+    </div>
+    <div id="hintBar" class="hint-bar mb-2"></div>
+    <div id="topCards"></div>
+    <div id="listTitle" class="text-muted small mb-2"></div>
     <div id="wordList" class="masonry-container"></div>
-    
+
     <div class="text-center py-4">
-        <div id="loadingSpinner" class="spinner-border text-primary" role="status"></div>
+        <div id="loadingBox">
+            <div class="spinner-border text-primary" role="status"></div>
+            <div class="small text-muted mt-2" id="loadText">Đang tải dữ liệu…</div>
+            <div class="progress mt-2" id="loadProgress" style="height:6px"><div class="progress-bar" id="loadBar" style="width:0%"></div></div>
+        </div>
         <button id="loadMoreBtn" class="btn btn-outline-primary px-5 rounded-pill shadow-sm" style="display:none;">Xem thêm</button>
     </div>
 </div>
-<footer class="bg-white border-top mt-5 pt-5 pb-5">
+
+<footer class="border-top mt-5 pt-5 pb-5" style="background:var(--card-bg)">
     <div class="container">
         <div class="row">
             <div class="col-md-5 mb-4">
                 <h5 class="fw-bold text-primary">Về bộ từ điển này</h5>
                 <p class="text-muted">
-                    Trang web này được xây dựng để giúp người Việt Nam tra cứu, học khoảng 50.000 từ vựng tiếng Nga phổ biến nhất. 
-                    Dữ liệu được sắp xếp từ xuất hiện nhiều nhất đến ít hơn, tích hợp nghĩa tiếng Việt và các công cụ tra cứu mở rộng. </br>
-                    Web có tính năng nghe máy đọc toàn bộ thẻ từ hoặc toàn bộ trang để bạn luyện đọc theo (luyện shadowing), giọng đọc có thể thay đổi trong cài đặt, thường sẽ hay hơn nếu nghe trên điện thoại. <br/>
-                    Dữ liệu sẽ được cập nhật thêm nếu tác giả rảnh hoặc có tâm trạng/động lực. <br/>
+                    Trang web này được xây dựng để giúp người Việt Nam tra cứu, học khoảng 50.000 từ vựng tiếng Nga phổ biến nhất.
+                    Dữ liệu được sắp xếp từ xuất hiện nhiều nhất đến ít hơn, tích hợp nghĩa tiếng Việt và các công cụ tra cứu mở rộng.<br>
+                    Gõ từ ở bất kỳ dạng nào (книги, пошёл, лучше…) — thẻ của chính từ đó luôn hiện lên đầu, kèm nguyên thể nếu có.<br>
+                    Web có tính năng nghe máy đọc toàn bộ thẻ từ hoặc toàn bộ trang để bạn luyện đọc theo (luyện shadowing), giọng đọc có thể thay đổi trong cài đặt, thường sẽ hay hơn nếu nghe trên điện thoại.<br>
+                    Có thể <b>cài thành ứng dụng</b> và tra từ khi không có mạng (nút ⚙️ → Cài app / Offline).<br>
+                    Dữ liệu sẽ được cập nhật thêm nếu tác giả rảnh hoặc có tâm trạng/động lực.<br>
                     p/s: Để ngừng nghe máy đọc, hãy nhấn lại nút ▶ màu xanh lá cây ở trên thanh công cụ.
                 </p>
             </div>
@@ -162,31 +222,23 @@
             <div class="col-md-4 mb-4">
                 <h5 class="fw-bold">📊 Nguồn dữ liệu</h5>
                 <ul class="list-unstyled text-muted">
-                    <li class="mb-2">
-                        🔹 <strong>Từ điển tần suất từ:</strong> 
-                        <a href="https://github.com/Digital-Pushkin-Lab/Russian_frequency_lists" target="_blank" class="text-decoration-none"> Digital Pushkin Lab</a>
-                    </li>
-                    <li class="mb-2">
-                        🔹 <strong>Nghĩa tiếng Việt:</strong> 
-                        <a href="https://huggingface.co/datasets/lopmaybay/trungvietstardict" target="_blank" class="text-decoration-none">Từ điển Nga Việt StarDict</a>
-                    </li>
-                    <li>
-                        🔹 <strong>Tra cứu ngoài:</strong> Google Translate, Yandex, Google Images, Vtudien, Youglish, Wikitionary.
-                    </li>
-                    <li>
-                        🔹 <strong>Tham khảo thêm:</strong><br/>
-                        <a href="https://chromewebstore.google.com/detail/bidcnmfhffpamjhgkemdmjdmnchjnmdf?utm_source=item-share-cb">RussianGram: Đánh trọng âm trên Chrome</a><br/>
-                    </li>
-                    <li>
-                        🔹 <strong>Các công cụ khác tôi tạo:</strong> <br/>
-                        <a href="https://lopmaybay-mediasubtitle.hf.space/">1. Tool tạo sub cho video/audio</a><br/>
-                        <a href="https://lopmaybay.github.io/hoctiengnga/">2. Đọc hiểu văn bản tiếng Nga</a><br/>
-                        <a href="https://x102.github.io/tiengtrungdichi/">3. Đọc hiểu tiếng Trung</a><br/>
-                        <a href="https://x102.github.io/tiengNhat/">4. Đọc hiểu tiếng Nhật</a><br/>
-                        <a href="https://x102.github.io/tiengHan/">5. Đọc hiểu tiếng Hàn</a><br/>
-                        <a href="https://x102.github.io/tiengAnh/">6. Đọc hiểu tiếng Anh</a><br/>
-                        <a href="https://x102.github.io/videopause/">7. Công cụ xem media với sub nhiều thứ tiếng</a>
-                    </li>
+                    <li class="mb-2">🔹 <strong>Từ điển tần suất từ:</strong>
+                        <a href="https://github.com/Digital-Pushkin-Lab/Russian_frequency_lists" target="_blank" rel="noopener" class="text-decoration-none">Digital Pushkin Lab</a></li>
+                    <li class="mb-2">🔹 <strong>Nghĩa tiếng Việt:</strong>
+                        <a href="https://huggingface.co/datasets/lopmaybay/trungvietstardict" target="_blank" rel="noopener" class="text-decoration-none">Từ điển Nga Việt StarDict</a></li>
+                    <li class="mb-2">🔹 <strong>Dạng biến đổi → nguyên thể, tên riêng:</strong>
+                        <a href="https://github.com/no-plagiarism/pymorphy3" target="_blank" rel="noopener" class="text-decoration-none">pymorphy3</a> (từ điển <a href="https://opencorpora.org" target="_blank" rel="noopener" class="text-decoration-none">OpenCorpora</a>)</li>
+                    <li>🔹 <strong>Tra cứu ngoài:</strong> Google Translate, Yandex, Google Images, Vtudien, Youglish, Wiktionary, Tatoeba.</li>
+                    <li>🔹 <strong>Tham khảo thêm:</strong><br>
+                        <a href="https://chromewebstore.google.com/detail/bidcnmfhffpamjhgkemdmjdmnchjnmdf?utm_source=item-share-cb" target="_blank" rel="noopener">RussianGram: Đánh trọng âm trên Chrome</a></li>
+                    <li>🔹 <strong>Các công cụ khác tôi tạo:</strong><br>
+                        <a href="https://lopmaybay-mediasubtitle.hf.space/">1. Tool tạo sub cho video/audio</a><br>
+                        <a href="https://lopmaybay.github.io/hoctiengnga/">2. Đọc hiểu văn bản tiếng Nga</a><br>
+                        <a href="https://x102.github.io/tiengtrungdichi/">3. Đọc hiểu tiếng Trung</a><br>
+                        <a href="https://x102.github.io/tiengNhat/">4. Đọc hiểu tiếng Nhật</a><br>
+                        <a href="https://x102.github.io/tiengHan/">5. Đọc hiểu tiếng Hàn</a><br>
+                        <a href="https://x102.github.io/tiengAnh/">6. Đọc hiểu tiếng Anh</a><br>
+                        <a href="https://x102.github.io/videopause/">7. Công cụ xem media với sub nhiều thứ tiếng</a></li>
                 </ul>
             </div>
 
@@ -205,49 +257,57 @@
         </div>
 
         <div class="text-center text-muted border-top pt-3 mt-3 small">
-            &copy; 2025 Russian Frequency Dictionary. All rights reserved.
+            &copy; 2025–2026 Russian Frequency Dictionary. All rights reserved.
         </div>
     </div>
 </footer>
-<button onclick="scrollToTopFn()" id="btnScrollTop" class="scroll-btn" title="Lên đầu trang">⬆</button>
+
 <button onclick="scrollToTopFn()" id="btnScrollTop" class="scroll-btn" title="Lên đầu trang">⬆</button>
 <button onclick="scrollToBottomFn()" id="btnScrollBottom" class="scroll-btn" title="Xuống cuối trang">⬇</button>
-<button id="selectionSpeakBtn" class="btn btn-dark btn-sm shadow rounded-pill" 
-        style="display: none; position: fixed; z-index: 9999; padding: 5px 15px; font-weight: bold; top: 0; left: 0;">
-    🔊 Nghe
-</button>
-<button onclick="openSettings()" class="btn btn-light shadow rounded-circle border" 
-        style="position: fixed; bottom: 30px; left: 30px; width: 50px; height: 50px; z-index: 1001;" 
-        title="Cài đặt giọng đọc">
-    ⚙️
-</button>
+<div id="selectionBar" class="btn-group shadow rounded-pill">
+    <button id="selSpeak" class="btn btn-dark btn-sm">🔊 Nghe</button>
+    <button id="selLookup" class="btn btn-primary btn-sm">🔎 Tra</button>
+</div>
+<div id="toast" class="alert alert-dark py-2 px-3 shadow"></div>
 
 <div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold">🎧 Cài đặt Giọng đọc</h5>
+                <h5 class="modal-title fw-bold">⚙️ Cài đặt</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="mb-4">
-                    <label class="form-label fw-bold">🇷🇺 Giọng Tiếng Nga</label>
-                    <select id="ruVoiceSelect" class="form-select" onchange="saveVoiceSettings()">
-                        <option value="">-- Mặc định --</option>
-                    </select>
+                <h6 class="fw-bold">📲 Ứng dụng &amp; Offline</h6>
+                <div class="mb-2 small" id="offlineStatus">Đang kiểm tra…</div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button class="btn btn-primary btn-sm" id="btnInstall" onclick="installApp()" style="display:none">Cài app</button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="saveOffline(true)">⬇️ Tải / cập nhật dữ liệu offline</button>
+                </div>
+                <div class="small text-muted mb-4" id="installHelp"></div>
+
+                <h6 class="fw-bold">🌓 Giao diện</h6>
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" id="darkSwitch" onchange="setTheme(this.checked ? 'dark' : 'light')">
+                    <label class="form-check-label" for="darkSwitch">Chế độ tối</label>
                 </div>
 
-                <div class="mb-4">
-                    <label class="form-label fw-bold">🇻🇳 Giọng Tiếng Việt</label>
-                    <select id="viVoiceSelect" class="form-select" onchange="saveVoiceSettings()">
-                        <option value="">-- Mặc định --</option>
-                    </select>
-                </div>
-                
+                <h6 class="fw-bold">🎧 Giọng đọc</h6>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Tốc độ đọc: <span id="rateValue">1.0</span>x</label>
+                    <label class="form-label">🇷🇺 Giọng Tiếng Nga</label>
+                    <select id="ruVoiceSelect" class="form-select" onchange="saveVoiceSettings()"><option value="">-- Mặc định --</option></select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">🇻🇳 Giọng Tiếng Việt</label>
+                    <select id="viVoiceSelect" class="form-select" onchange="saveVoiceSettings()"><option value="">-- Mặc định --</option></select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tốc độ đọc: <span id="rateValue">1.0</span>x</label>
                     <input type="range" class="form-range" min="0.5" max="1.5" step="0.1" id="rateRange" value="1.0" oninput="saveVoiceSettings()">
                 </div>
+
+                <h6 class="fw-bold">🕘 Lịch sử</h6>
+                <button class="btn btn-outline-danger btn-sm" onclick="clearHistory()">Xoá lịch sử tra</button>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-primary w-100" data-bs-dismiss="modal">Đã xong</button>
@@ -255,751 +315,912 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="vendor/bootstrap.bundle.min.js"></script>
 <script>
-    const DATA_URL = 'russian_learning_data(5).json'; 
-    const BATCH_SIZE = 50;
+// =====================================================================
+//  CẤU HÌNH
+// =====================================================================
+const DATA_VERSION = '2026-11-25';
+const CACHE_NAME = '50k-ru-v2';              // phải trùng với sw.js
+const FILES = {
+    data:  'russian_learning_data(5).json',  // [{lemma, meaning, ipm, abs_frequency}]
+    forms: 'data/ru_forms.txt',              // dạng biến đổi → nguyên thể (pymorphy3)
+    meta:  'data/ru_meta.json',              // {formOf, kind}
+    patch: 'data/ru_patch.json'              // sửa tay từng mục, không phải sửa file lớn
+};
+const fileUrl = (f) => encodeURI(f) + '?v=' + DATA_VERSION;
+const BATCH_SIZE = 50;
+const KIND_LABEL = { Name: '👤 tên người', Surn: '👤 họ', Patr: '👤 phụ danh', Geox: '📍 địa danh', Orgn: '🏢 tổ chức' };
 
-    let fullDataset = [];
-    let currentData = [];
-    let renderedCount = 0;
+// =====================================================================
+//  TRẠNG THÁI
+// =====================================================================
+let items = [];                // mỗi phần tử: {i, rank, lemma, meaning, ipm, kind, formOf, see}
+let lemmaIdx = new Map();      // lemma (đã chuẩn hoá) → i
+let meaningPlain = null;       // tạo khi cần tìm theo nghĩa
+let formsLines = null;         // dòng thô của ru_forms.txt
+let formsBuckets = null;       // chữ cái đầu → danh sách dòng
+const formsMaps = new Map();   // chữ cái đầu → Map(dạng → [i])
+let currentData = [];
+let renderedCount = 0;
+let cardSeq = 0;
+let savedView = false;
+let lastQuery = '';
 
+const $ = (id) => document.getElementById(id);
+const searchInput = $('searchInput');
 
-    async function init() {
-        try {
-            const res = await fetch(DATA_URL);
-            fullDataset = await res.json();
-            currentData = fullDataset;
-            
-            document.getElementById('loadingSpinner').style.display = 'none';
-            document.getElementById('statusDisplay').innerText = `Tổng: ${fullDataset.length.toLocaleString()} từ`;
-            
-            renderNextBatch();
-        } catch (e) {
-            alert("Lỗi tải data: " + e.message);
+const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let favorites = store.get('fav50k', []);     // mảng lemma, mới nhất ở đầu
+let searchHistory = store.get('hist50k', []);
+
+// =====================================================================
+//  TIỆN ÍCH
+// =====================================================================
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const jsArg = (s) => esc(JSON.stringify(String(s)));
+function norm(s) {
+    return String(s || '').toLowerCase().replace(/[̀́]/g, '').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+}
+const isCyr = (s) => /[а-яё]/i.test(s);
+function toast(msg, ms = 2200) {
+    const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms);
+}
+
+// Gõ nhầm bàn phím (QWERTY → ЙЦУКЕН)
+const LAYOUT = { q:'й',w:'ц',e:'у',r:'к',t:'е',y:'н',u:'г',i:'ш',o:'щ',p:'з','[':'х',']':'ъ',a:'ф',s:'ы',d:'в',f:'а',g:'п',h:'р',j:'о',k:'л',l:'д',';':'ж',"'":'э',z:'я',x:'ч',c:'с',v:'м',b:'и',n:'т',m:'ь',',':'б','.':'ю','`':'е' };
+const fromLayout = (s) => s.toLowerCase().split('').map((c) => LAYOUT[c] || c).join('');
+// Phiên âm Latinh → Kirin (privet → привет)
+function translit(s) {
+    let t = s.toLowerCase();
+    [['shch','щ'],['sch','щ'],['zh','ж'],['kh','х'],['ch','ч'],['sh','ш'],['ts','ц'],['yu','ю'],['ju','ю'],['ya','я'],['ja','я'],['yo','е'],['jo','е'],['ye','е'],['je','е']]
+        .forEach(([a, b]) => { t = t.split(a).join(b); });
+    const m = { a:'а',b:'б',v:'в',g:'г',d:'д',e:'е',z:'з',i:'и',j:'й',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',r:'р',s:'с',t:'т',u:'у',f:'ф',h:'х',c:'ц',y:'ы',w:'в',x:'кс',q:'к',"'":'ь' };
+    return t.split('').map((c) => m[c] || c).join('');
+}
+
+// =====================================================================
+//  TẢI DỮ LIỆU
+// =====================================================================
+async function fetchWithProgress(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status + ' ' + url);
+    if (!res.body || !res.body.getReader) return res.text();
+    const reader = res.body.getReader();
+    const chunks = []; let got = 0;
+    const approx = 26e6;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.length;
+        $('loadText').textContent = `Đang tải dữ liệu… ${(got / 1e6).toFixed(1)} MB`;
+        $('loadBar').style.width = Math.min(98, got / approx * 100) + '%';
+    }
+    const all = new Uint8Array(got); let off = 0;
+    for (const c of chunks) { all.set(c, off); off += c.length; }
+    return new TextDecoder('utf-8').decode(all);
+}
+
+async function init() {
+    try {
+        const [raw, meta, patch] = await Promise.all([
+            fetchWithProgress(fileUrl(FILES.data)).then(JSON.parse),
+            fetch(fileUrl(FILES.meta)).then((r) => r.ok ? r.json() : {}).catch(() => ({})),
+            fetch(fileUrl(FILES.patch)).then((r) => r.ok ? r.json() : {}).catch(() => ({}))
+        ]);
+        const formOf = meta.formOf || {}, kind = meta.kind || {};
+        items = raw.map((x, i) => {
+            const p = patch[x.lemma] || {};
+            return {
+                i, rank: i + 1,
+                lemma: p.lemma || x.lemma,
+                meaning: p.meaning !== undefined ? p.meaning : x.meaning,
+                ipm: x.ipm,
+                kind: kind[i] || null,
+                formOf: formOf[i] !== undefined ? formOf[i] : null,
+                see: p.see || null
+            };
+        });
+        items.forEach((it) => { const k = norm(it.lemma); if (!lemmaIdx.has(k)) lemmaIdx.set(k, it.i); });
+
+        // Dạng biến đổi: tải nền, không chặn giao diện
+        fetch(fileUrl(FILES.forms)).then((r) => r.ok ? r.text() : '').then((t) => {
+            formsLines = t ? t.split('\n') : [];
+            if (lastQuery) runSearch(lastQuery, { keepScroll: true });
+        }).catch(() => { formsLines = []; });
+
+        $('loadingBox').style.display = 'none';
+        const withMeaning = items.filter((x) => x.meaning).length;
+        $('statusDisplay').innerText = `Tổng: ${items.length.toLocaleString('vi-VN')} từ · ${withMeaning.toLocaleString('vi-VN')} có nghĩa`;
+        updateSavedCount();
+
+        // Đọc tham số trên URL: ?q=..., ?r=..., #saved
+        const params = new URLSearchParams(location.search);
+        if (location.hash === '#saved') toggleSavedView(true);
+        else if (params.get('q')) { searchInput.value = params.get('q'); runSearch(params.get('q')); }
+        else if (params.get('r')) { $('rankInput').value = params.get('r'); jumpToRank(); }
+        else showHome();
+
+        setupOffline();
+    } catch (e) {
+        $('loadText').textContent = 'Lỗi tải dữ liệu: ' + e.message + '. Hãy tải lại trang.';
+        $('loadProgress').style.display = 'none';
+    }
+}
+
+// =====================================================================
+//  DẠNG BIẾN ĐỔI → NGUYÊN THỂ
+// =====================================================================
+function decodeForm(lemma, tok) {
+    if (tok[0] === '=') return tok.slice(1);
+    const k = tok.charCodeAt(0) - 48;
+    return lemma.slice(0, lemma.length - k) + tok.slice(1);
+}
+function buildBuckets() {
+    formsBuckets = new Map();
+    for (const line of formsLines) {
+        const tab = line.indexOf('\t'); if (tab < 0) continue;
+        const i = +line.slice(0, tab);
+        const lemma = items[i] ? norm(items[i].lemma) : '';
+        if (!lemma) continue;
+        const firsts = new Set([lemma[0]]);
+        // dạng không bắt đầu bằng chữ cái đầu của nguyên thể (я → меня, идти → шёл)
+        for (const tok of line.slice(tab + 1).split(' ')) {
+            if (tok[0] === '=') firsts.add(tok[1]);
+            else if (tok.charCodeAt(0) - 48 >= lemma.length) firsts.add(tok[1]);
+        }
+        for (const f of firsts) {
+            if (!formsBuckets.has(f)) formsBuckets.set(f, []);
+            formsBuckets.get(f).push(line);
         }
     }
-
-            // --- QUẢN LÝ GIỌNG ĐỌC (VOICE SETTINGS) ---
-    let availableVoices = [];
-    let selectedRuVoiceURI = localStorage.getItem('ruVoiceURI') || "";
-    let selectedViVoiceURI = localStorage.getItem('viVoiceURI') || "";
-    let speechRate = parseFloat(localStorage.getItem('speechRate')) || 1.0;
-
-    // Cập nhật hiển thị thanh trượt tốc độ
-    document.getElementById('rateRange').value = speechRate;
-    document.getElementById('rateValue').innerText = speechRate;
-
-    // 1. Hàm lấy danh sách giọng từ trình duyệt
-    function populateVoiceList() {
-        availableVoices = window.speechSynthesis.getVoices();
-        
-        const ruSelect = document.getElementById('ruVoiceSelect');
-        const viSelect = document.getElementById('viVoiceSelect');
-
-        // Xóa danh sách cũ (trừ option đầu tiên)
-        ruSelect.innerHTML = '<option value="">-- Mặc định (Hệ thống) --</option>';
-        viSelect.innerHTML = '<option value="">-- Mặc định (Hệ thống) --</option>';
-
-        availableVoices.forEach((voice) => {
-            const option = document.createElement('option');
-            // Hiển thị tên giọng + (Ngôn ngữ)
-            option.textContent = `${voice.name} (${voice.lang})`;
-            option.value = voice.voiceURI; // Dùng URI để định danh chính xác
-
-            // Phân loại vào dropdown tương ứng
-            if (voice.lang.includes('ru')) {
-                ruSelect.appendChild(option);
-                if (voice.voiceURI === selectedRuVoiceURI) option.selected = true;
-            } 
-            else if (voice.lang.includes('vi')) {
-                viSelect.appendChild(option);
-                if (voice.voiceURI === selectedViVoiceURI) option.selected = true;
+}
+function lookupForms(q) {
+    if (!formsLines || !formsLines.length || !q) return [];
+    if (!formsBuckets) buildBuckets();
+    const f = q[0];
+    if (!formsMaps.has(f)) {
+        const m = new Map();
+        for (const line of formsBuckets.get(f) || []) {
+            const tab = line.indexOf('\t');
+            const i = +line.slice(0, tab);
+            const lemma = norm(items[i].lemma);
+            for (const tok of line.slice(tab + 1).split(' ')) {
+                const w = decodeForm(lemma, tok);
+                if (w[0] !== f) continue;
+                if (!m.has(w)) m.set(w, []);
+                m.get(w).push(i);
             }
-        });
-    }
-
-    // 2. Sự kiện chờ trình duyệt load giọng (Chrome cần cái này)
-    if (speechSynthesis.onvoiceschanged !== undefined) {
-        speechSynthesis.onvoiceschanged = populateVoiceList;
-    }
-    // Gọi ngay lập tức phòng khi giọng đã load xong rồi
-    populateVoiceList();
-
-    // 3. Lưu cài đặt khi người dùng thay đổi
-    window.saveVoiceSettings = function() {
-        const ruSelect = document.getElementById('ruVoiceSelect');
-        const viSelect = document.getElementById('viVoiceSelect');
-        const rateRange = document.getElementById('rateRange');
-
-        selectedRuVoiceURI = ruSelect.value;
-        selectedViVoiceURI = viSelect.value;
-        speechRate = parseFloat(rateRange.value);
-
-        // Cập nhật UI text
-        document.getElementById('rateValue').innerText = speechRate;
-
-        // Lưu vào bộ nhớ trình duyệt
-        localStorage.setItem('ruVoiceURI', selectedRuVoiceURI);
-        localStorage.setItem('viVoiceURI', selectedViVoiceURI);
-        localStorage.setItem('speechRate', speechRate);
-        
-        // Test thử giọng ngay khi chọn (Optional)
-        // window.speechSynthesis.cancel();
-    }
-
-    // 4. Mở modal cài đặt
-    window.openSettings = function() {
-        // Cần Bootstrap JS để mở modal
-        const myModal = new bootstrap.Modal(document.getElementById('settingsModal'));
-        populateVoiceList(); // Refresh lại list cho chắc
-        myModal.show();
-    }
-
-    function cleanRawMeaning(html) {
-        if (!html) return "";
-        let clean = html;
-        clean = clean.replace(/\[p\](.*?)\[\/p\]/g, '<span class="text-secondary fst-italic small"> ($1) </span>');
-        clean = clean.replace(/\[\/?m\d?\]/g, '');
-        clean = clean.replace(/\\/g, '');
-        clean = clean.replace(/~/g, '<b class="text-primary">~</b>');
-        clean = clean.replace(/^(<br>)+|(<br>)+$/g, '');
-        return clean;
-    }
-
-    function renderNextBatch() {
-        const container = document.getElementById('wordList');
-        const batch = currentData.slice(renderedCount, renderedCount + BATCH_SIZE);
-        
-        if (batch.length === 0) {
-            document.getElementById('loadMoreBtn').style.display = 'none';
-            if(renderedCount === 0) container.innerHTML = `
-            <div class="lemma mb-1" onclick="speak('${searchInput.value}')">${searchInput.value} <span style="font-size:0.8em">🔊</span></div>            
-            <a href="https://translate.google.com/?sl=ru&tl=vi&text=${searchInput.value}" target="_blank"> Tra Google dịch |</a>
-                        <a href="https://vtudien.com/nga-viet/dictionary/nghia-cua-tu-${searchInput.value}" target="_blank"> Vtudien |<a/>
-                        <a href="https://youglish.com/pronounce/${searchInput.value}/russian" target="_blank"> Youglish |<a/>
-                        <a href="https://ru.wiktionary.org/wiki/${searchInput.value}" target="_blank"> Wikitionary |<a/>
-                        <a href="https://yandex.ru/search/?text=${searchInput.value}" target="_blank"> Yandex |<a/>
-                        <a href="https://www.google.com/search?q=từ+vựng+tiếng+nga+${searchInput.value}" target="_blank"> Google |<a/> 
-                        <a href="https://www.google.com/search?tbm=isch&q=${searchInput.value}" target="_blank"> Google Images |<a/>
-                        <a href="https://tatoeba.org/vi/sentences/search?from=rus&query=${searchInput.value}&to=vie" target="_blank"> Tatoeba <\a>    <br\>    
-                        <p class="text-center w-100">Không tìm thấy.</p> <\div>`;
-            return;
         }
-
-        let html = '';
-        batch.forEach((item, index) => {
-            const realRank = fullDataset.indexOf(item) + 1;
-            const uniqueId = `word-${renderedCount + index}`;
-            // ID duy nhất được tạo ra ở đây
-            let hasMeaning = !!item.meaning;
-            let rawContent = item.meaning ? cleanRawMeaning(item.meaning) : '';
-            let meaningHtml = rawContent || `<div class="text-muted small mt-2">Chưa có dữ liệu nghĩa. Hãy tự tra thêm!</div>`;
-
-            let isLongContent = hasMeaning && item.meaning.length > 250; 
-            let collapseClass = isLongContent ? 'meaning-collapsed' : '';
-            let btnDisplay = isLongContent ? 'block' : 'none';
-
-            // Tạo link tìm kiếm
-            const yandexUrl = `https://yandex.ru/search/?text=${encodeURIComponent(item.lemma)}`;
-            const googleUrl = `https://www.google.com/search?q=từ+vựng+tiếng+nga+${encodeURIComponent(item.lemma)}`;
-            const googleImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.lemma)}`;
-
-            html += `
-                <div id="${uniqueId}" class="word-card ${hasMeaning?'':'no-meaning'}">
-                    <div class="p-3">
-                        <span class="rank-badge">#${realRank}</span>
-                        <div class="lemma mb-1" onclick="speak('${item.lemma}', '${item.lemma}', '${item.lemma}')">
-                            ${item.lemma} <span style="font-size:0.8em">🔊</span>
-                        </div>
-                        <div id="content-${uniqueId}" class="meaning-wrapper ${collapseClass} mb-3">
-                            ${meaningHtml}
-                        </div>
-
-                        <div class="d-flex gap-2 pt-2 border-top">
-                            <button onclick="readSingleCard('word-${renderedCount + index}')" class="btn btn-sm btn-info text-white fw-bold" title="Đọc toàn bộ thẻ này">🎧</button>
-                            <a href="${yandexUrl}" target="_blank" class="btn btn-sm btn-light flex-fill text-danger fw-bold">Yandex</a>
-                            <a href="${googleUrl}" target="_blank" class="btn btn-sm btn-light flex-fill text-primary fw-bold">Google</a>
-                            <a href="${googleImgUrl}" target="_blank" class="btn btn-sm btn-light text-secondary">🖼️</a>
-                            
-                        </div>
-                        <a href="https://translate.google.com/?sl=ru&tl=vi&text=${item.lemma}" target="_blank"> Google Translate |</a>
-                        <a href="https://vtudien.com/nga-viet/dictionary/nghia-cua-tu-${item.lemma}" target="_blank"> Vtudien |<a/>
-                        <a href="https://youglish.com/pronounce/${item.lemma}/russian" target="_blank"> Youglish |<a/>
-                        <a href="https://ru.wiktionary.org/wiki/${item.lemma}" target="_blank"> Wikitionary |<a/>
-                        <a href="https://tatoeba.org/vi/sentences/search?from=rus&query=${item.lemma}&to=vie" target="_blank"> Tatoeba <\a>
-                    </div>
-                    <button id="btn-${uniqueId}" class="toggle-btn" style="display:${btnDisplay}" 
-                            onclick="toggleCard('${uniqueId}')">
-                        🔽 Xem chi tiết
-                    </button>
-                </div>
-            `;
-        });
-
-        container.insertAdjacentHTML('beforeend', html);
-        renderedCount += batch.length;
-
-        const loadMoreBtn = document.getElementById('loadMoreBtn');
-        loadMoreBtn.style.display = (renderedCount >= currentData.length) ? 'none' : 'inline-block';
-        loadMoreBtn.innerText = `Tải thêm (${renderedCount}/${currentData.length})`;
+        formsMaps.set(f, m);
     }
+    return formsMaps.get(f).get(q) || [];
+}
 
-    window.toggleCard = function(id) {
-        const content = document.getElementById(`content-${id}`);
-        const btn = document.getElementById(`btn-${id}`);
-        if (content.classList.contains('meaning-collapsed')) {
-            content.classList.remove('meaning-collapsed');
-            btn.innerHTML = '🔼 Thu gọn';
-            btn.style.background = '#e9ecef';
+// =====================================================================
+//  TÌM KIẾM
+// =====================================================================
+function getMeaningPlain() {
+    if (!meaningPlain) {
+        meaningPlain = items.map((it) => it.meaning ? norm(it.meaning.replace(/<[^>]+>/g, '')) : '');
+    }
+    return meaningPlain;
+}
+const isLetter = (c) => !!c && /\p{L}/u.test(c);
+function wholeWordIn(text, q) {
+    let from = 0;
+    for (;;) {
+        const p = text.indexOf(q, from);
+        if (p < 0) return false;
+        if (!isLetter(text[p - 1]) && !isLetter(text[p + q.length])) return true;
+        from = p + 1;
+    }
+}
+
+function runSearch(raw, opts = {}) {
+    const q = norm(raw);
+    lastQuery = q;
+    savedView = false; updateSavedBtn();
+    $('clearSearch').style.display = raw ? 'block' : 'none';
+    syncUrl(q ? { q: raw.trim() } : {});
+    if (!q) { showHome(); return; }
+
+    const top = [];     // html các thẻ ghim ở đầu
+    let hints = '';
+    let list = [];
+    let title = '';
+
+    if (isCyr(q)) {
+        const exact = lemmaIdx.get(q);
+        const formHits = lookupForms(q).filter((i) => i !== exact);
+        if (exact !== undefined) {
+            const it = items[exact];
+            top.push(cardHtml(it, { top: true, tag: 'Đúng từ bạn tra' }));
+            if (it.formOf !== null) top.push(cardHtml(items[it.formOf], { top: true, tag: `Nguyên thể của «${it.lemma}»`, gray: true }));
+            if (it.see) { const s = lemmaIdx.get(norm(it.see)); if (s !== undefined) top.push(cardHtml(items[s], { top: true, tag: 'Xem mục chính', gray: true })); }
+            formHits.slice(0, 2).forEach((i) => top.push(cardHtml(items[i], { top: true, tag: `«${it.lemma}» cũng là dạng của`, gray: true })));
         } else {
-            content.classList.add('meaning-collapsed');
-            btn.innerHTML = '🔽 Xem chi tiết';
-            btn.style.background = '#f8f9fa';
-            content.scrollIntoView({behavior: "smooth", block: "center"});
+            top.push(queryCardHtml(raw.trim(), q, formHits));
+            formHits.slice(0, 3).forEach((i) => top.push(cardHtml(items[i], { top: true, tag: `Nguyên thể của «${raw.trim()}»`, gray: true })));
         }
-    };
+        const pinned = new Set([exact, ...formHits].filter((x) => x !== undefined));
+        const prefix = [], contains = [], inMeaning = [];
+        const mp = getMeaningPlain();
+        for (const it of items) {
+            if (pinned.has(it.i)) continue;
+            const l = norm(it.lemma);
+            if (l.startsWith(q)) prefix.push(it);
+            else if (l.includes(q)) contains.push(it);
+            else if (q.length >= 2 && mp[it.i].includes(q) && wholeWordIn(mp[it.i], q)) inMeaning.push(it);
+        }
+        list = prefix.concat(contains, inMeaning);
+        title = list.length ? `Các từ liên quan: ${prefix.length} bắt đầu bằng «${q}», ${contains.length} có chứa, ${inMeaning.length} xuất hiện trong ví dụ` : '';
+    } else {
+        // Gợi ý khi gõ nhầm bàn phím hoặc gõ phiên âm Latinh
+        const cands = [];
+        const ql = q.replace(/\s/g, '');
+        for (const c of [fromLayout(ql), translit(ql)]) {
+            if (c !== q && isCyr(c) && !cands.includes(c) && (lemmaIdx.has(c) || lookupForms(c).length)) cands.push(c);
+        }
+        if (cands.length) {
+            hints = `<div class="alert alert-info py-2 mb-2">⌨️ Có phải bạn muốn gõ: ` +
+                cands.map((c) => `<a class="lemma-link" onclick="lookup(${jsArg(c)})">${esc(c)}</a>`).join(', ') + ' ?</div>';
+        }
+        // Tìm theo nghĩa tiếng Việt: ưu tiên khớp trọn từ, rồi theo tần suất
+        const mp = getMeaningPlain();
+        const strong = [], weak = [];
+        for (const it of items) {
+            const t = mp[it.i];
+            if (!t || !t.includes(q)) continue;
+            (wholeWordIn(t, q) ? strong : weak).push(it);
+        }
+        top.push(viQueryCardHtml(raw.trim(), strong.length + weak.length));
+        list = strong.concat(weak);
+        title = list.length ? `${list.length.toLocaleString('vi-VN')} từ có nghĩa chứa «${raw.trim()}» (khớp trọn từ xếp trước, theo độ thông dụng)` : '';
+    }
 
-    const searchInput = document.getElementById('searchInput');
-    let timeout = null;
-    searchInput.addEventListener('input', (e) => {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-            const k = e.target.value.toLowerCase().trim();
-            document.getElementById('wordList').innerHTML = '';
-            renderedCount = 0;
-            if(!k) currentData = fullDataset;
-            else currentData = fullDataset.filter(i => 
-                (i.lemma && i.lemma.toLowerCase().includes(k)) || 
-                (i.meaning && i.meaning.toLowerCase().includes(k))
-            );
-            renderNextBatch();
-        }, 300);
+    $('hintBar').innerHTML = hints;
+    $('topCards').className = top.length > 1 ? 'two' : '';
+    $('topCards').innerHTML = top.join('');
+    $('listTitle').textContent = title;
+    resetList(list);
+    fillMachineTranslations();
+    if (!opts.keepScroll) window.scrollTo(0, 0);
+}
+
+function lookup(word) {
+    searchInput.value = word;
+    runSearch(word);
+    addHistory(word);
+}
+
+function showHome() {
+    $('topCards').innerHTML = '';
+    $('listTitle').textContent = '';
+    $('hintBar').innerHTML = searchHistory.length
+        ? `<div class="mb-1 small text-muted">🕘 Tra gần đây <a href="#" class="ms-2" onclick="clearHistory();return false;">xoá</a></div>` +
+          searchHistory.map((h) => `<span class="hist-chip" onclick="lookup(${jsArg(h)})">${esc(h)}</span>`).join('')
+        : '';
+    resetList(items);
+}
+
+// =====================================================================
+//  LỊCH SỬ, TỪ ĐÃ LƯU, URL
+// =====================================================================
+function addHistory(w) {
+    w = String(w || '').trim(); if (!w) return;
+    searchHistory = [w, ...searchHistory.filter((h) => h !== w)].slice(0, 20);
+    store.set('hist50k', searchHistory);
+}
+function clearHistory() { searchHistory = []; store.set('hist50k', searchHistory); if (!lastQuery && !savedView) showHome(); toast('Đã xoá lịch sử'); }
+
+function isFav(lemma) { return favorites.includes(lemma); }
+function toggleFav(lemma, btn) {
+    if (isFav(lemma)) favorites = favorites.filter((x) => x !== lemma);
+    else favorites = [lemma, ...favorites];
+    store.set('fav50k', favorites);
+    document.querySelectorAll('.fav-btn').forEach((b) => {
+        if (b.dataset.lemma === lemma) { b.classList.toggle('on', isFav(lemma)); b.textContent = isFav(lemma) ? '★' : '☆'; }
     });
+    updateSavedCount();
+    toast(isFav(lemma) ? `Đã lưu «${lemma}»` : `Đã bỏ lưu «${lemma}»`, 1400);
+}
+function updateSavedCount() { $('savedCount').textContent = favorites.length; }
+function updateSavedBtn() { $('btnSaved').classList.toggle('active', savedView); }
+function toggleSavedView(force) {
+    savedView = force === true ? true : !savedView;
+    updateSavedBtn();
+    if (!savedView) { syncUrl({}); searchInput.value = ''; lastQuery = ''; $('clearSearch').style.display = 'none'; showHome(); return; }
+    searchInput.value = ''; lastQuery = ''; $('clearSearch').style.display = 'none';
+    syncUrl({}, '#saved');
+    const list = favorites.map((l) => lemmaIdx.get(norm(l))).filter((i) => i !== undefined).map((i) => items[i]);
+    $('hintBar').innerHTML = list.length ? '' : '<div class="alert alert-light">Chưa có từ nào được lưu. Bấm ☆ cạnh từ để lưu lại ôn tập.</div>';
+    $('topCards').innerHTML = '';
+    $('listTitle').textContent = list.length ? `★ ${list.length} từ đã lưu (mới nhất trước)` : '';
+    resetList(list);
+    window.scrollTo(0, 0);
+}
+function syncUrl(params, hash = '') {
+    const u = new URL(location.href);
+    u.search = new URLSearchParams(params).toString();
+    u.hash = hash;
+    window.history.replaceState(null, '', u);
+}
+function randomWord() {
+    const pool = items.filter((x) => x.meaning && x.rank <= 20000);
+    lookup(pool[Math.floor(Math.random() * pool.length)].lemma);
+}
 
-    document.getElementById('loadMoreBtn').addEventListener('click', renderNextBatch);
+// =====================================================================
+//  VẼ THẺ
+// =====================================================================
+function cleanRawMeaning(html) {
+    if (!html) return '';
+    let clean = html;
+    clean = clean.replace(/\[p\](.*?)\[\/p\]/g, '<span class="text-secondary fst-italic small"> ($1) </span>');
+    clean = clean.replace(/\[\/?m\d?\]/g, '');
+    clean = clean.replace(/\\/g, '');
+    clean = clean.replace(/~/g, '<b class="text-primary">~</b>');
+    clean = clean.replace(/\n(?=<b>►|<i>\()/g, '<br>');
+    clean = clean.replace(/^(<br>)+|(<br>)+$/g, '');
+    return clean;
+}
 
-    window.jumpToRank = function() {
-        const r = parseInt(document.getElementById('rankInput').value);
-        if(!r || r < 1) return;
-        document.getElementById('wordList').innerHTML = '';
-        currentData = fullDataset;
-        renderedCount = Math.min(r - 1, fullDataset.length - 1);
-        renderNextBatch();
-        window.scrollTo(0,0);
-        searchInput.value = '';
+function linksHtml(word, dir = 'ru') {
+    const w = encodeURIComponent(word);
+    if (dir === 'vi') {
+        return `<div class="ext-links">
+            <a href="https://translate.google.com/?sl=vi&tl=ru&text=${w}" target="_blank" rel="noopener">Google Dịch Việt→Nga</a>
+            <a href="https://translate.yandex.ru/?source_lang=vi&target_lang=ru&text=${w}" target="_blank" rel="noopener">Yandex Dịch</a>
+            <a href="https://vi.glosbe.com/vi/ru/${w}" target="_blank" rel="noopener">Glosbe</a>
+            <a href="https://tatoeba.org/vi/sentences/search?from=vie&query=${w}&to=rus" target="_blank" rel="noopener">Tatoeba</a>
+        </div>`;
     }
+    return `<div class="ext-links">
+        <a href="https://translate.google.com/?sl=ru&tl=vi&text=${w}" target="_blank" rel="noopener">Google Dịch</a>
+        <a href="https://vtudien.com/nga-viet/dictionary/nghia-cua-tu-${w}" target="_blank" rel="noopener">Vtudien</a>
+        <a href="https://ru.wiktionary.org/wiki/${w}" target="_blank" rel="noopener">Wiktionary</a>
+        <a href="https://youglish.com/pronounce/${w}/russian" target="_blank" rel="noopener">Youglish</a>
+        <a href="https://tatoeba.org/vi/sentences/search?from=rus&query=${w}&to=vie" target="_blank" rel="noopener">Tatoeba</a>
+        <a href="https://context.reverso.net/translation/russian-english/${w}" target="_blank" rel="noopener">Reverso</a>
+    </div>`;
+}
 
-    // --- XỬ LÝ ĐỌC ĐA NGÔN NGỮ (MIXED LANGUAGE) ---
-
- 
-
-    // --- XỬ LÝ SCROLL NÚT ĐIỀU HƯỚNG ---
-    // Hàm cuộn lên đầu
-    window.scrollToTopFn = function() {
-        window.scrollTo({top: 0, behavior: 'smooth'});
-    }
-    // Hàm cuộn xuống cuối
-    window.scrollToBottomFn = function() {
-        window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
-    }
-    // Logic ẩn hiện nút
-    window.onscroll = () => {
-        const scrollY = window.scrollY;
-        const windowHeight = window.innerHeight;
-        const docHeight = document.body.scrollHeight;
-
-        const btnTop = document.getElementById('btnScrollTop');
-        const btnBottom = document.getElementById('btnScrollBottom');
-
-        // Hiện nút Lên nếu cuộn xuống quá 300px
-        btnTop.style.display = scrollY > 300 ? 'block' : 'none';
-
-        // Hiện nút Xuống nếu chưa chạm đáy
-        // (Trừ đi 100px để có độ trễ hợp lý)
-        if (windowHeight + scrollY < docHeight - 100) {
-            btnBottom.style.display = 'block';
+function cardHtml(item, opts = {}) {
+    const uid = 'word-' + (++cardSeq);
+    const hasMeaning = !!item.meaning;
+    let meaningHtml = hasMeaning ? cleanRawMeaning(item.meaning) : '';
+    if (!hasMeaning) {
+        if (item.formOf !== null) {
+            const b = items[item.formOf];
+            meaningHtml = `<div class="small">Có thể là dạng biến đổi của <a class="lemma-link" onclick="lookup(${jsArg(b.lemma)})">${esc(b.lemma)}</a> (#${b.rank}).</div>`;
+        } else if (item.kind) {
+            meaningHtml = `<div class="small text-muted">Tên riêng (${KIND_LABEL[item.kind].replace(/^\S+ /, '')}) — thường không có trong từ điển.</div>`;
         } else {
-            btnBottom.style.display = 'none';
+            meaningHtml = `<div class="text-muted small mt-2">Chưa có dữ liệu nghĩa. Hãy tự tra thêm!</div>`;
         }
     }
+    if (item.see) meaningHtml += `<div class="small mt-1">→ Xem: <a class="lemma-link" onclick="lookup(${jsArg(item.see)})">${esc(item.see)}</a></div>`;
+    const limit = opts.top ? 900 : 250;
+    const isLong = hasMeaning && item.meaning.length > limit;
+    const fav = isFav(item.lemma);
+    const yandexUrl = `https://yandex.ru/search/?text=${encodeURIComponent(item.lemma)}`;
+    const googleUrl = `https://www.google.com/search?q=${encodeURIComponent('từ vựng tiếng nga ' + item.lemma)}`;
+    const googleImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.lemma)}`;
+    const kindTag = item.kind ? `<span class="kind-tag">${KIND_LABEL[item.kind]}</span>` : '';
+    return `
+        <div id="${uid}" class="word-card ${hasMeaning ? '' : 'no-meaning'} ${opts.top ? 'top-card' : ''}" data-lemma="${esc(item.lemma)}">
+            <div class="p-3">
+                ${opts.tag ? `<div class="match-tag ${opts.gray ? 'gray' : ''}">${esc(opts.tag)}</div>` : ''}
+                <span class="rank-badge" title="Thứ hạng tần suất · ${item.ipm} lần/1 triệu từ">#${item.rank}</span>
+                <div class="mb-1">
+                    <span class="lemma" onclick="speak(${jsArg(item.lemma)})" title="Nghe phát âm">${esc(item.lemma)} <span style="font-size:0.7em">🔊</span></span>
+                    <button class="fav-btn ${fav ? 'on' : ''}" data-lemma="${esc(item.lemma)}" onclick="toggleFav(${jsArg(item.lemma)}, this)" title="Lưu từ">${fav ? '★' : '☆'}</button>
+                    ${kindTag}
+                </div>
+                <div id="content-${uid}" class="meaning-wrapper ${isLong ? 'meaning-collapsed' : ''} mb-3">${meaningHtml}</div>
+                <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                    <button onclick="readSingleCard('${uid}')" class="btn btn-sm btn-info text-white fw-bold" title="Đọc toàn bộ thẻ này">🎧</button>
+                    <a href="${yandexUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-danger fw-bold">Yandex</a>
+                    <a href="${googleUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-primary fw-bold">Google</a>
+                    <a href="${googleImgUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-light text-secondary" title="Hình ảnh">🖼️</a>
+                    <button class="btn btn-sm btn-light" onclick="copyText(${jsArg(item.lemma)})" title="Sao chép">📋</button>
+                    <button class="btn btn-sm btn-light" onclick="shareWord(${jsArg(item.lemma)})" title="Chia sẻ link">🔗</button>
+                </div>
+                ${linksHtml(item.lemma)}
+            </div>
+            <button id="btn-${uid}" class="toggle-btn" style="display:${isLong ? 'block' : 'none'}" onclick="toggleCard('${uid}')">🔽 Xem chi tiết</button>
+        </div>`;
+}
 
-// --- QUẢN LÝ TRẠNG THÁI ĐỌC (GLOBAL STATE) ---
+// Thẻ cho từ KHÔNG có trong danh sách 50k — vẫn luôn hiện ở đầu
+function queryCardHtml(word, q, formHits) {
+    const uid = 'word-' + (++cardSeq);
+    const forms = formHits.length
+        ? `<div class="mb-2">Đây là <b>dạng biến đổi</b> của: ${formHits.map((i) => `<a class="lemma-link" onclick="lookup(${jsArg(items[i].lemma)})">${esc(items[i].lemma)}</a> <span class="text-muted small">#${items[i].rank}</span>`).join(', ')} — xem thẻ bên cạnh.</div>`
+        : `<div class="mb-2 text-muted small">Không có trong danh sách 50.000 từ (có thể là từ hiếm, từ ghép, tên riêng hoặc gõ sai chính tả).</div>`;
+    return `
+        <div id="${uid}" class="word-card top-card" data-lemma="${esc(word)}">
+            <div class="p-3">
+                <div class="match-tag">Từ bạn tra</div>
+                <span class="rank-badge">ngoài 50k</span>
+                <div class="mb-1"><span class="lemma" onclick="speak(${jsArg(word)})">${esc(word)} <span style="font-size:0.7em">🔊</span></span></div>
+                <div id="content-${uid}" class="meaning-wrapper mb-2">
+                    ${forms}
+                    <div class="mt-box mb-2" data-mt="${esc(word)}" data-sl="ru"><span class="text-muted small">🤖 Đang dịch máy…</span></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 pt-2 border-top mb-1">
+                    <button onclick="readSingleCard('${uid}')" class="btn btn-sm btn-info text-white fw-bold" title="Nghe">🎧</button>
+                    <a href="https://yandex.ru/search/?text=${encodeURIComponent(word)}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-danger fw-bold">Yandex</a>
+                    <a href="https://www.google.com/search?q=${encodeURIComponent('từ vựng tiếng nga ' + word)}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-primary fw-bold">Google</a>
+                    <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(word)}" target="_blank" rel="noopener" class="btn btn-sm btn-light text-secondary">🖼️</a>
+                    <button class="btn btn-sm btn-light" onclick="copyText(${jsArg(word)})" title="Sao chép">📋</button>
+                </div>
+                ${linksHtml(word)}
+            </div>
+        </div>`;
+}
+
+// Thẻ ghim khi tra bằng tiếng Việt
+function viQueryCardHtml(word, count) {
+    return `
+        <div class="word-card top-card">
+            <div class="p-3">
+                <div class="match-tag">Tra nghĩa tiếng Việt</div>
+                <div class="mb-1"><span class="lemma" style="cursor:default">«${esc(word)}»</span></div>
+                <div class="mb-2 small text-muted">${count ? `Tìm thấy ${count.toLocaleString('vi-VN')} từ tiếng Nga có nghĩa này — từ thông dụng nhất ở ngay bên dưới.` : 'Không thấy trong nghĩa của 50k từ.'}</div>
+                <div class="mt-box mb-2" data-mt="${esc(word)}" data-sl="vi"><span class="text-muted small">🤖 Đang dịch máy…</span></div>
+                ${linksHtml(word, 'vi')}
+            </div>
+        </div>`;
+}
+
+// Dịch máy (chỉ khi có mạng; không có thì ẩn đi)
+const mtCache = new Map();
+async function fillMachineTranslations() {
+    const boxes = document.querySelectorAll('.mt-box[data-mt]');
+    for (const box of boxes) {
+        const text = box.dataset.mt, sl = box.dataset.sl, tl = sl === 'ru' ? 'vi' : 'ru';
+        if (!navigator.onLine) { box.remove(); continue; }
+        const key = sl + '|' + text;
+        try {
+            let data = mtCache.get(key);
+            if (!data) {
+                const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&hl=vi&dt=t&dt=bd&q=${encodeURIComponent(text)}`;
+                const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 5000);
+                data = await fetch(u, { signal: ctrl.signal }).then((r) => r.json());
+                clearTimeout(tm);
+                mtCache.set(key, data);
+            }
+            if (!box.isConnected) continue;
+            const main = (data[0] || []).map((s) => s[0]).join('');
+            let html = `<div><span class="text-muted small">🤖 Dịch máy (Google):</span> <b>${tl === 'ru' ? `<a class="lemma-link" onclick="lookup(${jsArg(main)})">${esc(main)}</a>` : esc(main)}</b></div>`;
+            if (Array.isArray(data[1])) {
+                html += data[1].slice(0, 4).map((g) => {
+                    const words = (g[1] || []).slice(0, 8).map((w) => tl === 'ru' ? `<a class="lemma-link" onclick="lookup(${jsArg(w)})">${esc(w)}</a>` : esc(w));
+                    return `<div class="small"><i>${esc(g[0] || '')}</i>: ${words.join(', ')}</div>`;
+                }).join('');
+            }
+            box.innerHTML = html;
+        } catch (e) {
+            if (box.isConnected) box.remove();
+        }
+    }
+}
+
+function resetList(list) {
+    currentData = list;
+    renderedCount = 0;
+    $('wordList').innerHTML = '';
+    renderNextBatch();
+}
+
+function renderNextBatch() {
+    const container = $('wordList');
+    const batch = currentData.slice(renderedCount, renderedCount + BATCH_SIZE);
+    container.insertAdjacentHTML('beforeend', batch.map((it) => cardHtml(it)).join(''));
+    renderedCount += batch.length;
+    const btn = $('loadMoreBtn');
+    btn.style.display = renderedCount >= currentData.length ? 'none' : 'inline-block';
+    btn.innerText = `Tải thêm (${renderedCount.toLocaleString('vi-VN')}/${currentData.length.toLocaleString('vi-VN')})`;
+}
+
+window.toggleCard = function (id) {
+    const content = $(`content-${id}`), btn = $(`btn-${id}`);
+    if (content.classList.contains('meaning-collapsed')) {
+        content.classList.remove('meaning-collapsed'); btn.innerHTML = '🔼 Thu gọn';
+    } else {
+        content.classList.add('meaning-collapsed'); btn.innerHTML = '🔽 Xem chi tiết';
+        content.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+};
+function copyText(t) {
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Đã sao chép: ' + t, 1300)).catch(() => toast('Không sao chép được'));
+}
+function shareWord(w) {
+    const u = new URL(location.href); u.search = '?q=' + encodeURIComponent(w); u.hash = '';
+    if (navigator.share) navigator.share({ title: w + ' – 50k Nga', url: u.toString() }).catch(() => {});
+    else copyText(u.toString());
+}
+
+// =====================================================================
+//  SỰ KIỆN Ô TÌM KIẾM
+// =====================================================================
+let searchTimer = null, histTimer = null;
+searchInput.addEventListener('input', (e) => {
+    clearTimeout(searchTimer); clearTimeout(histTimer);
+    const v = e.target.value;
+    searchTimer = setTimeout(() => runSearch(v), 250);
+    histTimer = setTimeout(() => addHistory(v), 2500);
+});
+searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { clearTimeout(searchTimer); runSearch(searchInput.value); addHistory(searchInput.value); searchInput.blur(); }
+    if (e.key === 'Escape') { searchInput.value = ''; runSearch(''); }
+});
+$('clearSearch').addEventListener('click', () => { searchInput.value = ''; runSearch(''); searchInput.focus(); });
+document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+        e.preventDefault(); searchInput.focus(); searchInput.select();
+    }
+});
+// Nháy đúp vào một từ tiếng Nga trong thẻ để tra luôn
+document.addEventListener('dblclick', (e) => {
+    if (!e.target.closest('.meaning-wrapper')) return;
+    const sel = window.getSelection().toString().trim().replace(/[^а-яёА-ЯЁ\-]/g, '');
+    if (sel && isCyr(sel)) { e.preventDefault(); lookup(sel.toLowerCase()); }
+});
+
+$('loadMoreBtn').addEventListener('click', renderNextBatch);
+// Tự tải thêm khi cuộn tới cuối
+if ('IntersectionObserver' in window) {
+    new IntersectionObserver((ents) => {
+        if (ents[0].isIntersecting && renderedCount < currentData.length && !isPlayingAll) renderNextBatch();
+    }, { rootMargin: '600px' }).observe($('loadMoreBtn'));
+}
+
+window.jumpToRank = function () {
+    const r = parseInt($('rankInput').value);
+    if (!r || r < 1) return;
+    savedView = false; updateSavedBtn();
+    searchInput.value = ''; lastQuery = ''; $('clearSearch').style.display = 'none';
+    $('topCards').innerHTML = ''; $('hintBar').innerHTML = '';
+    $('listTitle').textContent = `Từ thứ ${r} trở đi`;
+    currentData = items;
+    $('wordList').innerHTML = '';
+    renderedCount = Math.min(r - 1, items.length - 1);
+    renderNextBatch();
+    syncUrl({ r });
+    window.scrollTo(0, 0);
+};
+
+// =====================================================================
+//  CUỘN
+// =====================================================================
+window.scrollToTopFn = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+window.scrollToBottomFn = () => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+window.addEventListener('scroll', () => {
+    const y = window.scrollY, h = window.innerHeight, d = document.body.scrollHeight;
+    $('btnScrollTop').style.display = y > 300 ? 'block' : 'none';
+    $('btnScrollBottom').style.display = (h + y < d - 100) ? 'block' : 'none';
+    hideSelectionBar();
+}, { passive: true });
+
+// =====================================================================
+//  CÀI ĐẶT, GIAO DIỆN
+// =====================================================================
+function setTheme(t) {
+    document.documentElement.setAttribute('data-bs-theme', t);
+    try { localStorage.setItem('theme', t); } catch (e) {}
+}
+window.openSettings = function () {
+    $('darkSwitch').checked = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    populateVoiceList();
+    refreshOfflineStatus();
+    bootstrap.Modal.getOrCreateInstance($('settingsModal')).show();
+};
+
+// --- QUẢN LÝ GIỌNG ĐỌC ---
+let availableVoices = [];
+let selectedRuVoiceURI = store.get('ruVoiceURI2', '') || '';
+let selectedViVoiceURI = store.get('viVoiceURI2', '') || '';
+let speechRate = parseFloat(store.get('speechRate2', 1)) || 1.0;
+$('rateRange').value = speechRate;
+$('rateValue').innerText = speechRate;
+
+function populateVoiceList() {
+    if (!window.speechSynthesis) return;
+    availableVoices = speechSynthesis.getVoices();
+    const ruSelect = $('ruVoiceSelect'), viSelect = $('viVoiceSelect');
+    ruSelect.innerHTML = '<option value="">-- Mặc định (Hệ thống) --</option>';
+    viSelect.innerHTML = '<option value="">-- Mặc định (Hệ thống) --</option>';
+    availableVoices.forEach((voice) => {
+        const option = document.createElement('option');
+        option.textContent = `${voice.name} (${voice.lang})`;
+        option.value = voice.voiceURI;
+        if (voice.lang.includes('ru')) { ruSelect.appendChild(option); if (voice.voiceURI === selectedRuVoiceURI) option.selected = true; }
+        else if (voice.lang.includes('vi')) { viSelect.appendChild(option); if (voice.voiceURI === selectedViVoiceURI) option.selected = true; }
+    });
+}
+if (window.speechSynthesis) {
+    if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = populateVoiceList;
+    populateVoiceList();
+}
+window.saveVoiceSettings = function () {
+    selectedRuVoiceURI = $('ruVoiceSelect').value;
+    selectedViVoiceURI = $('viVoiceSelect').value;
+    speechRate = parseFloat($('rateRange').value);
+    $('rateValue').innerText = speechRate;
+    store.set('ruVoiceURI2', selectedRuVoiceURI);
+    store.set('viVoiceURI2', selectedViVoiceURI);
+    store.set('speechRate2', speechRate);
+};
+
+// =====================================================================
+//  CÀI APP + OFFLINE
+// =====================================================================
+let deferredPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    $('btnInstall').style.display = 'inline-block';
+    if (!store.get('installDismissed', false)) $('installBanner').style.setProperty('display', 'flex', 'important');
+});
+window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    $('installBanner').style.setProperty('display', 'none', 'important');
+    $('btnInstall').style.display = 'none';
+    toast('Đã cài app 50k Nga 🎉');
+});
+async function installApp() {
+    if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        $('installBanner').style.setProperty('display', 'none', 'important');
+    } else {
+        openSettings();
+    }
+}
+function dismissInstall() { store.set('installDismissed', true); $('installBanner').style.setProperty('display', 'none', 'important'); }
+
+async function setupOffline() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') { refreshOfflineStatus(); return; }
+    try {
+        await navigator.serviceWorker.register('sw.js');
+        await navigator.serviceWorker.ready;
+        await saveOffline(false);
+    } catch (e) { console.warn('SW:', e); }
+    refreshOfflineStatus();
+}
+async function saveOffline(force) {
+    if (!('caches' in window)) { toast('Trình duyệt này không hỗ trợ lưu offline'); return; }
+    try {
+        const cache = await caches.open(CACHE_NAME);
+        const urls = [fileUrl(FILES.data), fileUrl(FILES.forms), fileUrl(FILES.meta), fileUrl(FILES.patch), './', 'index.html'];
+        for (const u of urls) {
+            if (force || !(await cache.match(u))) {
+                const res = await fetch(u, { cache: force ? 'reload' : 'default' });
+                if (res.ok) await cache.put(u, res);
+            }
+        }
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        if (force) toast('Đã lưu dữ liệu để dùng offline ✓');
+    } catch (e) {
+        if (force) toast('Chưa lưu được: ' + e.message);
+    }
+    refreshOfflineStatus();
+}
+async function refreshOfflineStatus() {
+    let ok = false;
+    try { if ('caches' in window) ok = !!(await caches.match(fileUrl(FILES.data))); } catch (e) {}
+    $('offlineBadge').style.display = ok ? 'inline-block' : 'none';
+    let size = '';
+    try { if (navigator.storage && navigator.storage.estimate) { const est = await navigator.storage.estimate(); size = ` (đang dùng ~${(est.usage / 1e6).toFixed(0)} MB bộ nhớ)`; } } catch (e) {}
+    $('offlineStatus').innerHTML = ok
+        ? `✅ Dữ liệu đã được lưu trên máy — tra từ được cả khi không có mạng${size}.`
+        : '⏳ Chưa lưu offline. Bấm nút bên dưới (cần ~26 MB, tải một lần).';
+    let help = '';
+    if (isStandalone()) help = 'Bạn đang dùng bản app đã cài.';
+    else if (isIOS()) help = 'iPhone/iPad: mở bằng Safari → nút Chia sẻ (□↑) → <b>Thêm vào MH chính</b>.';
+    else if (!deferredPrompt) help = 'Nếu chưa thấy nút "Cài app": trên Chrome/Edge bấm menu ⋮ → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.';
+    $('installHelp').innerHTML = help;
+}
+window.addEventListener('online', () => toast('Đã có mạng'));
+window.addEventListener('offline', () => toast('Mất mạng — vẫn tra được từ đã lưu'));
+
+// =====================================================================
+//  ĐỌC TO (TTS)
+// =====================================================================
 let isPlayingAll = false;
 let currentCardIndex = -1;
-let speechQueue = []; // Hàng đợi các đoạn cần đọc
-
-// Biến toàn cục để giữ utterance (Fix lỗi Chrome bị ngắt giữa chừng)
 window.currentUtterance = null;
 
 function speakSegments(segments, index = 0, onComplete = null) {
-    // Kiểm tra cờ dừng
     if (!isPlayingAll && onComplete) return;
-
-    if (index >= segments.length) {
-        window.currentUtterance = null; // Giải phóng bộ nhớ
-        if (onComplete) onComplete();
-        return;
-    }
-
+    if (index >= segments.length) { window.currentUtterance = null; if (onComplete) onComplete(); return; }
     const segment = segments[index];
-    if (!segment.text || segment.text.trim().length === 0) {
-        speakSegments(segments, index + 1, onComplete);
-        return;
-    }
-
+    if (!segment.text || !segment.text.trim()) { speakSegments(segments, index + 1, onComplete); return; }
     const u = new SpeechSynthesisUtterance(segment.text);
     u.lang = segment.lang;
-    
-    // Áp dụng giọng đọc đã chọn (như code trước)
     let targetVoice = null;
-    if (u.lang === 'ru-RU' && selectedRuVoiceURI) {
-        targetVoice = availableVoices.find(v => v.voiceURI === selectedRuVoiceURI);
-    } else if (u.lang === 'vi-VN' && selectedViVoiceURI) {
-        targetVoice = availableVoices.find(v => v.voiceURI === selectedViVoiceURI);
-    }
+    if (u.lang === 'ru-RU' && selectedRuVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedRuVoiceURI);
+    else if (u.lang === 'vi-VN' && selectedViVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedViVoiceURI);
     if (targetVoice) u.voice = targetVoice;
-
     u.rate = (u.lang === 'vi-VN') ? speechRate * 0.9 : speechRate;
-
-    // --- QUAN TRỌNG: GÁN VÀO BIẾN TOÀN CỤC ---
-    window.currentUtterance = u; 
-
-    u.onend = () => {
-        // Đệ quy đoạn tiếp theo
-        speakSegments(segments, index + 1, onComplete);
-    };
-    
-    u.onerror = (e) => { 
-        // Nếu lỗi 'interrupted' mà do hệ thống tự ngắt để chuyển câu -> cứ đi tiếp
-        // Nếu lỗi do người dùng bấm Stop -> hàm kiểm tra !isPlayingAll ở đầu sẽ chặn lại
-        console.warn("Lỗi TTS (bỏ qua và đọc tiếp):", e.error);
-        speakSegments(segments, index + 1, onComplete); 
-    };
-
-    window.speechSynthesis.speak(u);
+    window.currentUtterance = u;   // giữ tham chiếu để Chrome không ngắt giữa chừng
+    u.onend = () => speakSegments(segments, index + 1, onComplete);
+    u.onerror = (e) => { console.warn('Lỗi TTS (bỏ qua và đọc tiếp):', e.error); speakSegments(segments, index + 1, onComplete); };
+    speechSynthesis.speak(u);
 }
 
-window.speak = function(text, lemma = "", stem = "", onComplete = null) {
-    window.speechSynthesis.cancel();
-    
+window.speak = function (text, lemma = '', stem = '', onComplete = null) {
+    if (!window.speechSynthesis) { toast('Trình duyệt không hỗ trợ đọc to'); return; }
+    speechSynthesis.cancel();
     const cleanedText = cleanTextForSpeech(text, lemma, stem);
-    
-    // LOG ĐỂ DEBUG
-    console.log("Input:", text.substring(0, 50) + "...");
-    console.log("Cleaned:", cleanedText);
-
-    // BẢO VỆ: Nếu sau khi clean mà không còn gì -> Next luôn
-    if (cleanedText.length === 0) {
-        console.warn("Văn bản rỗng, bỏ qua.");
-        if (onComplete) onComplete();
-        return;
-    }
-
+    if (!cleanedText) { if (onComplete) onComplete(); return; }
     const segments = parseMixedText(cleanedText);
-    
-    // BẢO VỆ: Nếu parse ra mảng rỗng
-    if (segments.length === 0) {
-        if (onComplete) onComplete();
-        return;
-    }
-
+    if (!segments.length) { if (onComplete) onComplete(); return; }
     speakSegments(segments, 0, onComplete);
-}
+};
 
-window.readSingleCard = function(cardId) {
+window.readSingleCard = function (cardId) {
     stopPlayAll();
-    
-    const card = document.getElementById(cardId);
-    if (!card) {
-        console.error("Không tìm thấy thẻ có ID:", cardId); // Log lỗi nếu quên gán ID
-        return;
-    }
-
-    // Lấy dữ liệu sạch bằng hàm tiện ích đã viết ở bước trước
+    const card = $(cardId);
+    if (!card) return;
     const data = getDataFromCard(card);
-
-    console.log("Đang đọc thẻ:", cardId);
-    console.log("Nội dung:", data.fullText);
-
-    isPlayingAll = true; 
+    isPlayingAll = true;
     speak(data.fullText, data.lemma, data.stem, () => { isPlayingAll = false; });
-}
-
-// Đọc Playlist (Đệ quy)
+};
 
 function playNextCardRecursive() {
     if (!isPlayingAll) return;
-
     const allCards = document.querySelectorAll('.word-card');
-    
     if (currentCardIndex >= allCards.length) {
-        // ... (Giữ nguyên logic tải thêm trang) ...
-        const loadMoreBtn = document.getElementById('loadMoreBtn');
-        if (loadMoreBtn && loadMoreBtn.style.display !== 'none') {
-            loadMoreBtn.click();
-            setTimeout(() => playNextCardRecursive(), 1500); // Tăng thời gian chờ lên 1.5s cho chắc
-            return;
+        const loadMoreBtn = $('loadMoreBtn');
+        if (loadMoreBtn.style.display !== 'none') {
+            renderNextBatch();
+            setTimeout(playNextCardRecursive, 800);
         } else {
             stopPlayAll();
-            alert("Đã đọc hết!");
-            return;
+            toast('Đã đọc hết!');
         }
+        return;
     }
-
     const card = allCards[currentCardIndex];
-    
-    // Highlight & Scroll
-    document.querySelectorAll('.reading-active').forEach(el => el.classList.remove('reading-active'));
+    document.querySelectorAll('.reading-active').forEach((el) => el.classList.remove('reading-active'));
     card.classList.add('reading-active');
-    card.scrollIntoView({behavior: "smooth", block: "center"});
-
-    // LOGIC MỚI: Lấy fullText
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const data = getDataFromCard(card);
-    
-    // Đọc
-    speak(data.fullText, data.lemma, data.stem, function() {
+    speak(data.fullText, data.lemma, data.stem, () => {
         currentCardIndex++;
-        // Thêm delay nhỏ 0.5s giữa các thẻ cho tự nhiên
-        if (isPlayingAll) {
-            setTimeout(() => playNextCardRecursive(), 500); 
-        }
+        if (isPlayingAll) setTimeout(playNextCardRecursive, 500);
     });
 }
 
-// 3. HÀM ĐỌC TOÀN BỘ TRANG (PLAYLIST)
-window.togglePlayAll = function() {
-    const btn = document.getElementById('btnPlayAll');
-    
-    if (isPlayingAll) {
-        stopPlayAll();
-    } else {
-        startPlayAll();
-    }
-}
-
-/////////////////////////
+window.togglePlayAll = function () { isPlayingAll ? stopPlayAll() : startPlayAll(); };
 function startPlayAll() {
-    isPlayingAll = true;
-    const btn = document.getElementById('btnPlayAll');
-    btn.innerHTML = "⏹"; // Biểu tượng Stop
-    btn.classList.add('playing-state');
-    
-    // Bắt đầu từ thẻ đầu tiên hoặc thẻ đang dở
     const allCards = document.querySelectorAll('.word-card');
-    if (allCards.length === 0) return;
-
-    // Reset index nếu chưa bắt đầu
-    if (currentCardIndex < 0) currentCardIndex = 0;
-
+    if (!allCards.length) return;
+    isPlayingAll = true;
+    const btn = $('btnPlayAll'); btn.innerHTML = '⏹'; btn.classList.add('playing-state');
+    if (currentCardIndex < 0 || currentCardIndex >= allCards.length) currentCardIndex = 0;
     playNextCardRecursive();
 }
-
 function stopPlayAll() {
     isPlayingAll = false;
-    window.speechSynthesis.cancel();
-    
-    const btn = document.getElementById('btnPlayAll');
-    btn.innerHTML = "▶";
-    btn.classList.remove('playing-state');
-    
-    // Xóa highlight cũ
-    document.querySelectorAll('.reading-active').forEach(el => el.classList.remove('reading-active'));
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    const btn = $('btnPlayAll'); btn.innerHTML = '▶'; btn.classList.remove('playing-state');
+    document.querySelectorAll('.reading-active').forEach((el) => el.classList.remove('reading-active'));
 }
 
-function cleanTextForSpeech(text, lemma = "", stem = "") {
-    if (!text) return "";
+function cleanTextForSpeech(text, lemma = '', stem = '') {
+    if (!text) return '';
     let clean = text;
-
-    // 1. BIẾN ĐỔI CẤU TRÚC THÀNH CÂU NGẮN
-    // Thay thế xuống dòng và các icon bằng dấu chấm để ngắt câu
-    clean = clean.replace(/[\r\n]+/g, ". "); 
-    clean = clean.replace(/[🔊🔹👉•|►]/g, ". "); // Biến icon thành dấu chấm
-
-    // 2. Xử lý dấu ngã ~ (Logic cũ)
+    clean = clean.replace(/[\r\n]+/g, '. ');
+    clean = clean.replace(/[🔊🔹👉•|►🤖]/gu, '. ');
     if (lemma) {
-        clean = clean.replace(/~/g, function(match, offset, fullString) {
+        clean = clean.replace(/~/g, function (match, offset, fullString) {
             const nextChar = fullString[offset + 1];
             const isSuffix = nextChar && /[а-яА-ЯёЁ]/.test(nextChar);
             return (isSuffix && stem) ? stem : lemma;
         });
     }
-
-    // 3. Xóa các thẻ meta ngắn
-    clean = clean.replace(/\([а-яА-ЯёЁ\s.,]{1,15}\)/g, " ");
-
-    // 4. Dọn dẹp dấu chấm thừa (Quan trọng)
-    // Ví dụ: ".. . ." -> "."
-    clean = clean.replace(/\s*[.;:]\s*/g, ". "); 
-    clean = clean.replace(/\.\s*\./g, "."); 
-    clean = clean.replace(/\s+/g, " ").trim();
-    // clean = clean.replace(/\d\[a-z]/, " ").trim();
-    
+    clean = clean.replace(/\([а-яА-ЯёЁ\s.,]{1,15}\)/g, ' ');
+    clean = clean.replace(/\s*[.;:]\s*/g, '. ');
+    clean = clean.replace(/\.\s*\./g, '.');
+    clean = clean.replace(/\s+/g, ' ').trim();
     return clean;
 }
 
-// Hàm chia nhỏ văn bản dài thành các câu ngắn hơn
 function splitSmart(text, lang) {
-    // Tách theo dấu chấm, chấm phẩy, hai chấm, chấm than, chấm hỏi
-    // Regex này giữ lại dấu câu để đọc cho tự nhiên
-    const rawSegments = text.split(/([.;:?!])/); 
+    const rawSegments = text.split(/([.;:?!])/);
     const results = [];
-    
-    let buffer = "";
-    
-    for (let part of rawSegments) {
+    let buffer = '';
+    for (const part of rawSegments) {
         buffer += part;
-        // Nếu buffer đã đủ dài (trên 20 ký tự) hoặc gặp dấu câu kết thúc -> Đẩy vào mảng
-        // Giới hạn 150 ký tự để an toàn tuyệt đối
-        if (buffer.length > 20 && /[.;:?!]/.test(part) || buffer.length > 150) {
-            if (buffer.trim()) results.push({text: buffer.trim(), lang: lang});
-            buffer = "";
+        if ((buffer.length > 20 && /[.;:?!]/.test(part)) || buffer.length > 150) {
+            if (buffer.trim()) results.push({ text: buffer.trim(), lang });
+            buffer = '';
         }
     }
-    // Đẩy phần còn dư
-    if (buffer.trim()) results.push({text: buffer.trim(), lang: lang});
-    
+    if (buffer.trim()) results.push({ text: buffer.trim(), lang });
     return results;
 }
 
 function parseMixedText(text) {
     if (!text) return [];
-
-    // Bước 1: Tách sơ bộ Nga/Việt (như cũ)
     const rawParts = [];
-    let currentBuffer = "";
-    let currentLang = null;
-
-    for (let char of text) {
+    let currentBuffer = '', currentLang = null;
+    for (const char of text) {
         const code = char.charCodeAt(0);
-        const isRussian = (code >= 1024 && code <= 1279) || code === 1025 || code === 1105; 
-        const charLang = isRussian ? 'ru-RU' : 'vi-VN';
-        const isNeutral = /[0-9\s.,!?;:()"'`\-]/.test(char);
-
-        if (isNeutral) {
-            currentBuffer += char;
-            continue;
-        }
-
+        const charLang = (code >= 1024 && code <= 1279) ? 'ru-RU' : 'vi-VN';
+        if (/[0-9\s.,!?;:()"'`\-]/.test(char)) { currentBuffer += char; continue; }
         if (currentLang === null) currentLang = charLang;
-
         if (charLang !== currentLang) {
-            if (currentBuffer.trim().length > 0) {
-                rawParts.push({ text: currentBuffer, lang: currentLang });
-            }
-            currentBuffer = char;
-            currentLang = charLang;
-        } else {
-            currentBuffer += char;
-        }
+            if (currentBuffer.trim()) rawParts.push({ text: currentBuffer, lang: currentLang });
+            currentBuffer = char; currentLang = charLang;
+        } else currentBuffer += char;
     }
-    if (currentBuffer.trim().length > 0) {
-        rawParts.push({ text: currentBuffer, lang: currentLang || 'vi-VN' });
-    }
-
-    // Bước 2: Băm nhỏ các phần Nga/Việt thành các câu ngắn (Smart Split)
-    // Đây là bước FIX lỗi thẻ dài
+    if (currentBuffer.trim()) rawParts.push({ text: currentBuffer, lang: currentLang || 'vi-VN' });
     const finalSegments = [];
-    for (let part of rawParts) {
-        const subSegments = splitSmart(part.text, part.lang);
-        finalSegments.push(...subSegments);
-    }
-    
+    for (const part of rawParts) finalSegments.push(...splitSmart(part.text, part.lang));
     return finalSegments;
 }
 
-function splitLongText(text, lang) {
-    const MAX_LENGTH = 150; // Giới hạn ký tự mỗi lần đọc (Google TTS thích < 200)
-    
-    // Nếu ngắn thì trả về luôn
-    if (text.length <= MAX_LENGTH) return [{text: text, lang: lang}];
-
-    const results = [];
-    let remaining = text;
-
-    while (remaining.length > 0) {
-        if (remaining.length <= MAX_LENGTH) {
-            results.push({text: remaining, lang: lang});
-            break;
-        }
-
-        // Tìm điểm cắt hợp lý (dấu chấm, phẩy) gần mốc 150 nhất
-        // Tìm dấu chấm câu trong khoảng từ ký tự 50 đến 150
-        let splitIndex = -1;
-        const punctuation = ['.', ';', '?', '!', ',', ')'];
-        
-        // Cố gắng tìm dấu câu ở cuối đoạn cho phép
-        for (let i = MAX_LENGTH; i > 50; i--) {
-            if (punctuation.includes(remaining[i])) {
-                splitIndex = i + 1; // Cắt sau dấu câu
-                break;
-            }
-        }
-
-        // Nếu không tìm thấy dấu câu, đành cắt tại khoảng trắng
-        if (splitIndex === -1) {
-            splitIndex = remaining.lastIndexOf(' ', MAX_LENGTH);
-        }
-
-        // Nếu vẫn không tìm thấy (từ quá dài), cắt cứng tại MAX_LENGTH
-        if (splitIndex === -1) splitIndex = MAX_LENGTH;
-
-        // Cắt và đẩy vào mảng
-        const chunk = remaining.substring(0, splitIndex).trim();
-        if (chunk) results.push({text: chunk, lang: lang});
-        
-        remaining = remaining.substring(splitIndex).trim();
-    }
-
-    return results;
-}
-
-    function hideButton() {
-        const btn = document.getElementById('selectionSpeakBtn');
-        if (btn) btn.style.display = 'none';
-    }
-// Hàm tiện ích: Trích xuất Lemma và Stem từ một thẻ Word Card
-// Hàm tiện ích: Trích xuất dữ liệu sạch để đọc
+// Trích xuất lemma, gốc từ và toàn bộ chữ của thẻ để đọc
 function getDataFromCard(card) {
-    // 1. Lấy Lemma (Từ vựng)
-    const lemmaEl = card.querySelector('.lemma');
-    // Lấy text, xóa icon loa và số 
-    const lemma = lemmaEl ? lemmaEl.innerText.replace(/[🔊0-9]/g, '').trim() : "";
-    
-    // Mặc định Stem = Lemma
-    let stem = lemma; 
-
-    // 2. Lấy nội dung nghĩa (Meaning)
+    const lemma = card.dataset.lemma || '';
+    let stem = lemma, meaningText = '';
     const meaningEl = card.querySelector('.meaning-wrapper');
-    let meaningText = "";
-
     if (meaningEl) {
-        // A. Tìm Stem trong nghĩa (Logic cũ)
-        const rawContent = meaningEl.innerText;
-        const stemMatch = rawContent.match(/\(([а-яА-ЯёЁ]+)\|[а-яА-ЯёЁ]*\)/);
-        if (stemMatch && stemMatch[1]) {
-            stem = stemMatch[1];
-        }
-
-        // B. Lấy nội dung để đọc
-        // Clone riêng phần nghĩa để xử lý
-        const meaningClone = meaningEl.cloneNode(true);
-        
-        // Xóa các phần không nên đọc trong nghĩa (nếu có nút thừa)
-        // Ví dụ: Xóa dòng "Chưa có nghĩa..." nếu bạn không muốn nghe nó
-        // const noDataMsg = meaningClone.querySelector('.text-muted');
-        // if (noDataMsg && noDataMsg.innerText.includes('Chưa có dữ liệu')) meaningClone.remove();
-
-        meaningText = meaningClone.innerText;
+        const raw = meaningEl.innerText;
+        const stemMatch = raw.match(/\(([а-яА-ЯёЁ]+)\|[а-яА-ЯёЁ]*\)/);
+        if (stemMatch && stemMatch[1]) stem = stemMatch[1];
+        meaningText = raw;
     }
-    
-    // 3. Ghép thành văn bản hoàn chỉnh để đọc
-    // Nếu nghĩa trống hoặc là "Chưa có dữ liệu...", chỉ đọc từ vựng thôi
-    let fullTextToRead = lemma;
-    if (meaningText && !meaningText.includes("Chưa có dữ liệu")) {
-        fullTextToRead = lemma + ". " + meaningText; 
-    }
-
-    return { 
-        lemma: lemma, 
-        stem: stem,
-        fullText: fullTextToRead 
-    };
+    let fullText = lemma;
+    if (meaningText && !meaningText.includes('Chưa có dữ liệu') && !meaningText.includes('Đang dịch máy')) fullText = lemma + '. ' + meaningText;
+    return { lemma, stem, fullText };
 }
 
-//     // --- SỰ KIỆN BÔI ĐEN (ĐÃ CẬP NHẬT TÌM GỐC TỪ | ) ---
-document.addEventListener('mouseup', function(e) {
-    setTimeout(() => {
-        const selection = window.getSelection();
-        const text = selection.toString().trim();
-        
-        // Luôn tìm nút hiện tại (để tránh lỗi null)
-        const currentBtn = document.getElementById('selectionSpeakBtn');
-        if (!currentBtn) return;
+// =====================================================================
+//  BÔI ĐEN → NGHE / TRA
+// =====================================================================
+function hideSelectionBar() { $('selectionBar').style.display = 'none'; }
+function showSelectionBar() {
+    const selection = window.getSelection();
+    const text = selection.toString().trim();
+    const bar = $('selectionBar');
+    if (!text || !selection.rangeCount) { hideSelectionBar(); return; }
+    const range = selection.getRangeAt(0);
+    let node = range.commonAncestorContainer;
+    if (node.nodeType === 3) node = node.parentNode;
+    if (node.closest && node.closest('input, textarea, #selectionBar')) return;
+    const card = node.closest ? node.closest('.word-card') : null;
+    const data = card ? getDataFromCard(card) : { lemma: '', stem: '' };
+    const rect = range.getBoundingClientRect();
+    bar.style.display = 'inline-flex';
+    const w = bar.offsetWidth;
+    bar.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left + rect.width / 2 - w / 2)) + 'px';
+    bar.style.top = (rect.top - 45 > 0 ? rect.top - 45 : rect.bottom + 10) + 'px';
+    const word = text.split(/\s+/).length <= 4 ? text : '';
+    $('selLookup').style.display = word ? 'inline-block' : 'none';
+    $('selSpeak').onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); speak(text, data.lemma, data.stem); };
+    $('selLookup').onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); hideSelectionBar(); lookup(word.replace(/[«».,;:!?()]/g, '').toLowerCase()); };
+}
+document.addEventListener('mouseup', (e) => { if (!e.target.closest('#selectionBar')) setTimeout(showSelectionBar, 10); });
+document.addEventListener('touchend', (e) => { if (!e.target.closest('#selectionBar')) setTimeout(showSelectionBar, 350); });
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#selectionBar')) hideSelectionBar(); });
 
-        if (text.length > 0) {
-            const range = selection.getRangeAt(0);
-            
-            // --- [LOGIC MỚI] TÌM GỐC TỪ (ROOT/STEM) ---
-            let rootWord = "";
-            
-            // 1. Tìm thẻ cha chứa đoạn bôi đen
-            let container = range.commonAncestorContainer;
-            if (container.nodeType === 3) container = container.parentNode; 
-            const parentCard = container.closest('.word-card');
-            if (parentCard) {
-                // SỬ DỤNG HÀM TIỆN ÍCH MỚI
-                const data = getDataFromCard(parentCard);
-                
-                // Gán sự kiện click
-                const handleSpeakClick = function(event) {
-                    event.preventDefault(); event.stopPropagation();
-                    
-                    // Truyền cả lemma và stem vào
-                    speak(text, data.lemma, data.stem); 
-                };
-            }
-            // // ---------------------------------------------
-
-            const rect = range.getBoundingClientRect();
-            
-            // Clone nút để xóa sự kiện cũ
-            const newBtn = currentBtn.cloneNode(true);
-            currentBtn.parentNode.replaceChild(newBtn, currentBtn);
-            
-            newBtn.innerHTML = `🔊 Đọc đoạn này`;
-            
-            // Tính toán vị trí hiển thị
-            const topPos = rect.top - 45;
-            const leftPos = rect.left + (rect.width / 2) - (newBtn.offsetWidth / 2);
-            
-            newBtn.style.left = leftPos + 'px';
-            if (topPos > 0) {
-                newBtn.style.top = topPos + 'px';
-            } else {
-                newBtn.style.top = (rect.bottom + 10) + 'px';
-            }
-            
-            newBtn.style.display = 'block';
-
-            // Gán sự kiện click với gốc từ (rootWord) chuẩn xác vừa tìm được
-            const handleSpeakClick = function(event) {
-                event.preventDefault(); 
-                event.stopPropagation();
-                
-                // Gọi hàm speak với rootWord đã xử lý
-                speak(text, rootWord); 
-            };
-
-            newBtn.addEventListener('click', handleSpeakClick);
-            newBtn.addEventListener('touchstart', handleSpeakClick, {passive: false});
-
-        } else {
-            if (e.target.id !== 'selectionSpeakBtn') {
-                const btn = document.getElementById('selectionSpeakBtn');
-                if(btn) btn.style.display = 'none';
-            }
-        }
-    }, 10);
-});
-
-    // Ẩn nút khi nhấn chuột xuống bất kỳ chỗ nào khác
-    document.addEventListener('mousedown', function(e) {
-        if (e.target.id !== 'selectionSpeakBtn') {
-            hideButton();
-        }
-    });
-
-    // Ẩn khi cuộn trang
-    window.addEventListener('scroll', hideButton);
-
-    init();
+init();
 </script>
-
 </body>
-
 </html>
-
-
-
-
