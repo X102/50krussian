@@ -1,5 +1,5 @@
 # 50krussian
-Trang web này được xây dựng để giúp người Việt Nam tra cứu, học 50.000 từ vựng tiếng Nga phổ biến nhất.
+Trang web này được xây dựng để giúp người Việt Nam tra cứu, học 50.000 từ vựng tiếng Nga phổ biến nhất — nay có thêm bản tiếng Anh (`?lang=en`).
 
 Xem tại: https://x102.github.io/50krussian/
 
@@ -18,6 +18,8 @@ Xem tại: https://x102.github.io/50krussian/
 | `data/ru_forms.txt` | ~833 nghìn dạng biến đổi → nguyên thể (tạo bằng `tools/build_ru_forms.py`) |
 | `data/ru_meta.json` | `formOf` (mục không có nghĩa → nguyên thể), `kind` (tên người, họ, địa danh…) |
 | `data/ru_patch.json` | Sửa tay từng mục mà không phải sửa file lớn |
+| `data/en_learning_data.json` | 50.000 từ tiếng Anh: nghĩa từ từ điển Phổ thông Anh-Việt, xếp theo wordfreq (cộng cả các dạng chia) — tạo bằng `tools/build_en.py` |
+| `data/en_forms.txt` | Dạng biến đổi tiếng Anh → nguyên thể (went → go), cùng định dạng với bản Nga |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Cài app + offline |
 | `vendor/` | Bootstrap 5.3.0 (để chạy offline, không phụ thuộc CDN) |
 

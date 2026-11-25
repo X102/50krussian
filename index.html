@@ -37,6 +37,7 @@
         }
         .search-wrap { position: relative; }
         .search-wrap .form-control { padding-right: 2.2rem; }
+        .search-wrap input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
         #clearSearch { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 1.2rem; color: #888; display: none; line-height: 1; }
         .kbd-hint { font-size: .7rem; color: #999; }
         .tool-btn { white-space: nowrap; }
@@ -102,6 +103,10 @@
         .word-card .btn-light:hover { transform: translateY(-1px); }
         .mt-box { font-size: .92rem; background: var(--muted-bg); border-radius: 8px; padding: 8px 10px; }
         .lemma-link { font-weight: 600; cursor: pointer; }
+        .ipa { color: #0a58ca; font-family: 'Segoe UI', 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif; margin-right: 6px; }
+        [data-bs-theme="dark"] .ipa { color: #9ec5fe; }
+        .idiom { display: block; margin-top: 6px; }
+        .idiom-mean { display: block; padding-left: 22px; color: var(--example); }
 
         .hint-bar { font-size: .9rem; }
         .hist-chip { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--card-border); cursor: pointer; font-size: .9rem; }
@@ -154,7 +159,11 @@
         <div class="row align-items-center g-2">
             <div class="col-12 col-lg-3 d-flex align-items-center justify-content-between">
                 <div>
-                    <div class="fw-bold text-primary fs-5">50k Từ Tiếng Nga Thông Dụng</div>
+                    <div class="btn-group btn-group-sm mb-1" role="group" aria-label="Ngôn ngữ">
+                        <a href="?lang=ru" id="langRu" class="btn btn-outline-primary" onclick="return switchLang('ru')">🇷🇺 Nga</a>
+                        <a href="?lang=en" id="langEn" class="btn btn-outline-primary" onclick="return switchLang('en')">🇬🇧 Anh</a>
+                    </div>
+                    <div class="fw-bold text-primary fs-5" id="appTitle">50k Từ Tiếng Nga Thông Dụng</div>
                     <small class="text-muted" id="statusDisplay">Đang tải...</small>
                     <span id="offlineBadge" class="badge text-bg-success ms-1" style="display:none" title="Đã lưu, tra được khi không có mạng">offline ✓</span>
                 </div>
@@ -166,7 +175,7 @@
                            placeholder="Gõ từ tiếng Nga (kể cả dạng chia: книги, пошёл…) hoặc nghĩa tiếng Việt" aria-label="Tìm từ">
                     <button id="clearSearch" title="Xoá (Esc)" aria-label="Xoá">×</button>
                 </div>
-                <div class="kbd-hint d-none d-md-block mt-1">Phím <b>/</b> để tìm · <b>Esc</b> để xoá · nháy đúp vào từ Nga bất kỳ trong thẻ để tra</div>
+                <div class="kbd-hint d-none d-md-block mt-1">Phím <b>/</b> để tìm · <b>Esc</b> để xoá · nháy đúp vào từ bất kỳ trong thẻ để tra</div>
             </div>
             <div class="col-12 col-md-5 col-lg-4 d-flex gap-1 justify-content-md-end">
                 <button id="btnSaved" class="btn btn-outline-warning tool-btn" onclick="toggleSavedView()" title="Từ đã lưu">★ <span id="savedCount">0</span></button>
@@ -209,7 +218,7 @@
             <div class="col-md-5 mb-4">
                 <h5 class="fw-bold text-primary">Về bộ từ điển này</h5>
                 <p class="text-muted">
-                    Trang web này được xây dựng để giúp người Việt Nam tra cứu, học khoảng 50.000 từ vựng tiếng Nga phổ biến nhất.
+                    Trang web này được xây dựng để giúp người Việt Nam tra cứu, học khoảng 50.000 từ vựng tiếng Nga (và nay có thêm tiếng Anh) phổ biến nhất.
                     Dữ liệu được sắp xếp từ xuất hiện nhiều nhất đến ít hơn, tích hợp nghĩa tiếng Việt và các công cụ tra cứu mở rộng.<br>
                     Gõ từ ở bất kỳ dạng nào (книги, пошёл, лучше…) — thẻ của chính từ đó luôn hiện lên đầu, kèm nguyên thể nếu có.<br>
                     Web có tính năng nghe máy đọc toàn bộ thẻ từ hoặc toàn bộ trang để bạn luyện đọc theo (luyện shadowing), giọng đọc có thể thay đổi trong cài đặt, thường sẽ hay hơn nếu nghe trên điện thoại.<br>
@@ -226,7 +235,10 @@
                         <a href="https://github.com/Digital-Pushkin-Lab/Russian_frequency_lists" target="_blank" rel="noopener" class="text-decoration-none">Digital Pushkin Lab</a></li>
                     <li class="mb-2">🔹 <strong>Nghĩa tiếng Việt:</strong>
                         <a href="https://huggingface.co/datasets/lopmaybay/trungvietstardict" target="_blank" rel="noopener" class="text-decoration-none">Từ điển Nga Việt StarDict</a></li>
-                    <li class="mb-2">🔹 <strong>Dạng biến đổi → nguyên thể, tên riêng:</strong>
+                    <li class="mb-2">🔹 <strong>Bản tiếng Anh:</strong> nghĩa từ từ điển Phổ thông Anh-Việt (StarDict/Lingvo), xếp hạng theo
+                        <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener" class="text-decoration-none">wordfreq</a>, dạng chia từ
+                        <a href="https://github.com/bjascob/LemmInflect" target="_blank" rel="noopener" class="text-decoration-none">LemmInflect</a></li>
+                    <li class="mb-2">🔹 <strong>Dạng biến đổi → nguyên thể, tên riêng (tiếng Nga):</strong>
                         <a href="https://github.com/no-plagiarism/pymorphy3" target="_blank" rel="noopener" class="text-decoration-none">pymorphy3</a> (từ điển <a href="https://opencorpora.org" target="_blank" rel="noopener" class="text-decoration-none">OpenCorpora</a>)</li>
                     <li>🔹 <strong>Tra cứu ngoài:</strong> Google Translate, Yandex, Google Images, Vtudien, Youglish, Wiktionary, Tatoeba.</li>
                     <li>🔹 <strong>Tham khảo thêm:</strong><br>
@@ -282,7 +294,7 @@
                 <div class="mb-2 small" id="offlineStatus">Đang kiểm tra…</div>
                 <div class="d-flex flex-wrap gap-2 mb-2">
                     <button class="btn btn-primary btn-sm" id="btnInstall" onclick="installApp()" style="display:none">Cài app</button>
-                    <button class="btn btn-outline-primary btn-sm" onclick="saveOffline(true)">⬇️ Tải / cập nhật dữ liệu offline</button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="saveOffline(true)">⬇️ Tải / cập nhật offline (cả Nga và Anh)</button>
                 </div>
                 <div class="small text-muted mb-4" id="installHelp"></div>
 
@@ -294,7 +306,7 @@
 
                 <h6 class="fw-bold">🎧 Giọng đọc</h6>
                 <div class="mb-3">
-                    <label class="form-label">🇷🇺 Giọng Tiếng Nga</label>
+                    <label class="form-label" id="targetVoiceLabel">🇷🇺 Giọng Tiếng Nga</label>
                     <select id="ruVoiceSelect" class="form-select" onchange="saveVoiceSettings()"><option value="">-- Mặc định --</option></select>
                 </div>
                 <div class="mb-3">
@@ -321,14 +333,82 @@
 // =====================================================================
 //  CẤU HÌNH
 // =====================================================================
-const DATA_VERSION = '2026-11-25';
-const CACHE_NAME = '50k-ru-v2';              // phải trùng với sw.js
-const FILES = {
-    data:  'russian_learning_data(5).json',  // [{lemma, meaning, ipm, abs_frequency}]
-    forms: 'data/ru_forms.txt',              // dạng biến đổi → nguyên thể (pymorphy3)
-    meta:  'data/ru_meta.json',              // {formOf, kind}
-    patch: 'data/ru_patch.json'              // sửa tay từng mục, không phải sửa file lớn
+const DATA_VERSION = '2026-11-25b';
+const CACHE_NAME = '50k-ru-v3';              // phải trùng với sw.js
+const VI_CHARS = /[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/i;
+const enc = encodeURIComponent;
+const LANGS = {
+    ru: {
+        code: 'ru', flag: '🇷🇺', name: 'Nga', tts: 'ru-RU',
+        title: '50k Từ Tiếng Nga Thông Dụng',
+        placeholder: 'Gõ từ tiếng Nga (kể cả dạng chia: книги, пошёл…) hoặc nghĩa tiếng Việt',
+        files: {
+            data:  'russian_learning_data(5).json',  // [{lemma, meaning, ipm, abs_frequency}]
+            forms: 'data/ru_forms.txt',              // dạng biến đổi → nguyên thể (pymorphy3)
+            meta:  'data/ru_meta.json',              // {formOf, kind}
+            patch: 'data/ru_patch.json'              // sửa tay từng mục, không phải sửa file lớn
+        },
+        approxBytes: 26e6,
+        isTarget: (q) => /[а-яё]/i.test(q),
+        wordChars: /[^а-яёА-ЯЁ\-]/g,
+        isTargetChar: (code) => code >= 1024 && code <= 1279,
+        suggest: (q) => [fromLayout(q), translit(q)],
+        buttons: (w) => [['Yandex', `https://yandex.ru/search/?text=${enc(w)}`, 'text-danger'], ['Google', `https://www.google.com/search?q=${enc('từ vựng tiếng nga ' + w)}`, 'text-primary']],
+        links: (w) => [
+            ['Google Dịch', `https://translate.google.com/?sl=ru&tl=vi&text=${enc(w)}`],
+            ['Vtudien', `https://vtudien.com/nga-viet/dictionary/nghia-cua-tu-${enc(w)}`],
+            ['Wiktionary', `https://ru.wiktionary.org/wiki/${enc(w)}`],
+            ['Youglish', `https://youglish.com/pronounce/${enc(w)}/russian`],
+            ['Tatoeba', `https://tatoeba.org/vi/sentences/search?from=rus&query=${enc(w)}&to=vie`],
+            ['Reverso', `https://context.reverso.net/translation/russian-english/${enc(w)}`]
+        ],
+        viLinks: (w) => [
+            ['Google Dịch Việt→Nga', `https://translate.google.com/?sl=vi&tl=ru&text=${enc(w)}`],
+            ['Yandex Dịch', `https://translate.yandex.ru/?source_lang=vi&target_lang=ru&text=${enc(w)}`],
+            ['Glosbe', `https://vi.glosbe.com/vi/ru/${enc(w)}`],
+            ['Tatoeba', `https://tatoeba.org/vi/sentences/search?from=vie&query=${enc(w)}&to=rus`]
+        ]
+    },
+    en: {
+        code: 'en', flag: '🇬🇧', name: 'Anh', tts: 'en-US',
+        title: '50k Từ Tiếng Anh Thông Dụng',
+        placeholder: 'Gõ từ tiếng Anh (kể cả dạng chia: went, children, better…) hoặc nghĩa tiếng Việt có dấu',
+        files: {
+            data:  'data/en_learning_data.json',     // [{lemma, meaning, ipm}] — từ điển Anh-Việt + wordfreq
+            forms: 'data/en_forms.txt'               // dạng biến đổi → nguyên thể (lemminflect)
+        },
+        approxBytes: 15.6e6,
+        isTarget: (q) => /[a-z]/i.test(q) && !VI_CHARS.test(q),
+        wordChars: /[^a-zA-Z'\-]/g,
+        isTargetChar: (code) => code < 128,
+        suggest: (q) => [fromRuLayout(q)],
+        buttons: (w) => [['Cambridge', `https://dictionary.cambridge.org/dictionary/english/${enc(w)}`, 'text-danger'], ['Google', `https://www.google.com/search?q=${enc(w + ' nghĩa là gì')}`, 'text-primary']],
+        links: (w) => [
+            ['Google Dịch', `https://translate.google.com/?sl=en&tl=vi&text=${enc(w)}`],
+            ['Laban', `https://dict.laban.vn/find?type=1&query=${enc(w)}`],
+            ['Oxford', `https://www.oxfordlearnersdictionaries.com/search/english/?q=${enc(w)}`],
+            ['Wiktionary', `https://en.wiktionary.org/wiki/${enc(w)}`],
+            ['Youglish', `https://youglish.com/pronounce/${enc(w)}/english`],
+            ['Tatoeba', `https://tatoeba.org/vi/sentences/search?from=eng&query=${enc(w)}&to=vie`]
+        ],
+        viLinks: (w) => [
+            ['Google Dịch Việt→Anh', `https://translate.google.com/?sl=vi&tl=en&text=${enc(w)}`],
+            ['Laban Việt-Anh', `https://dict.laban.vn/find?type=2&query=${enc(w)}`],
+            ['Glosbe', `https://vi.glosbe.com/vi/en/${enc(w)}`],
+            ['Tatoeba', `https://tatoeba.org/vi/sentences/search?from=vie&query=${enc(w)}&to=eng`]
+        ]
+    }
 };
+function pickLang() {
+    const p = new URLSearchParams(location.search).get('lang');
+    let l = p;
+    if (!LANGS[l]) { try { l = localStorage.getItem('lang50k'); } catch (e) {} }
+    return LANGS[l] ? l : 'ru';
+}
+const LANG = pickLang();
+const L = LANGS[LANG];
+const FILES = L.files;
+const KEY = (k) => LANG === 'ru' ? k : k + '_' + LANG;   // khoá lưu riêng cho từng ngôn ngữ
 const fileUrl = (f) => encodeURI(f) + '?v=' + DATA_VERSION;
 const BATCH_SIZE = 50;
 const KIND_LABEL = { Name: '👤 tên người', Surn: '👤 họ', Patr: '👤 phụ danh', Geox: '📍 địa danh', Orgn: '🏢 tổ chức' };
@@ -350,13 +430,30 @@ let lastQuery = '';
 
 const $ = (id) => document.getElementById(id);
 const searchInput = $('searchInput');
+(function applyLangUI() {
+    document.documentElement.lang = 'vi';
+    document.title = `${L.title} – từ điển ${L.name}-Việt`;
+    $('appTitle').textContent = L.title;
+    searchInput.placeholder = L.placeholder;
+    $(LANG === 'ru' ? 'langRu' : 'langEn').classList.replace('btn-outline-primary', 'btn-primary');
+    $('targetVoiceLabel').textContent = `${L.flag} Giọng Tiếng ${L.name}`;
+    try { localStorage.setItem('lang50k', LANG); } catch (e) {}
+})();
+function switchLang(l) {
+    if (l === LANG) return false;
+    try { localStorage.setItem('lang50k', l); } catch (e) {}
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    const q = searchInput.value.trim();
+    location.href = '?lang=' + l + (q ? '&q=' + encodeURIComponent(q) : '');
+    return false;
+}
 
 const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-let favorites = store.get('fav50k', []);     // mảng lemma, mới nhất ở đầu
-let searchHistory = store.get('hist50k', []);
+let favorites = store.get(KEY('fav50k'), []);     // mảng lemma, mới nhất ở đầu
+let searchHistory = store.get(KEY('hist50k'), []);
 
 // =====================================================================
 //  TIỆN ÍCH
@@ -364,7 +461,7 @@ let searchHistory = store.get('hist50k', []);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const jsArg = (s) => esc(JSON.stringify(String(s)));
 function norm(s) {
-    return String(s || '').toLowerCase().replace(/[̀́]/g, '').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+    return String(s || '').toLowerCase().replace(/[̀́]/g, '').replace(/ё/g, 'е').replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
 }
 const isCyr = (s) => /[а-яё]/i.test(s);
 function toast(msg, ms = 2200) {
@@ -375,6 +472,9 @@ function toast(msg, ms = 2200) {
 // Gõ nhầm bàn phím (QWERTY → ЙЦУКЕН)
 const LAYOUT = { q:'й',w:'ц',e:'у',r:'к',t:'е',y:'н',u:'г',i:'ш',o:'щ',p:'з','[':'х',']':'ъ',a:'ф',s:'ы',d:'в',f:'а',g:'п',h:'р',j:'о',k:'л',l:'д',';':'ж',"'":'э',z:'я',x:'ч',c:'с',v:'м',b:'и',n:'т',m:'ь',',':'б','.':'ю','`':'е' };
 const fromLayout = (s) => s.toLowerCase().split('').map((c) => LAYOUT[c] || c).join('');
+const RU2EN = Object.fromEntries(Object.entries(LAYOUT).map(([k, v]) => [v, k]));
+RU2EN['ё'] = '`';
+const fromRuLayout = (s) => s.toLowerCase().split('').map((c) => RU2EN[c] || c).join('');
 // Phiên âm Latinh → Kirin (privet → привет)
 function translit(s) {
     let t = s.toLowerCase();
@@ -393,7 +493,7 @@ async function fetchWithProgress(url) {
     if (!res.body || !res.body.getReader) return res.text();
     const reader = res.body.getReader();
     const chunks = []; let got = 0;
-    const approx = 26e6;
+    const approx = L.approxBytes;
     for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -410,8 +510,8 @@ async function init() {
     try {
         const [raw, meta, patch] = await Promise.all([
             fetchWithProgress(fileUrl(FILES.data)).then(JSON.parse),
-            fetch(fileUrl(FILES.meta)).then((r) => r.ok ? r.json() : {}).catch(() => ({})),
-            fetch(fileUrl(FILES.patch)).then((r) => r.ok ? r.json() : {}).catch(() => ({}))
+            FILES.meta ? fetch(fileUrl(FILES.meta)).then((r) => r.ok ? r.json() : {}).catch(() => ({})) : {},
+            FILES.patch ? fetch(fileUrl(FILES.patch)).then((r) => r.ok ? r.json() : {}).catch(() => ({})) : {}
         ]);
         const formOf = meta.formOf || {}, kind = meta.kind || {};
         items = raw.map((x, i) => {
@@ -505,6 +605,15 @@ function lookupForms(q) {
 // =====================================================================
 //  TÌM KIẾM
 // =====================================================================
+let glossPlain = null;    // nghĩa chính (bỏ câu ví dụ, thành ngữ) để xếp hạng khi tra tiếng Việt
+function getGlossPlain() {
+    if (!glossPlain) {
+        glossPlain = items.map((it) => it.meaning
+            ? norm(it.meaning.replace(/<div class="(?:example|idiom|idiom-mean)">[\s\S]*?<\/div>/g, ' ').replace(/<[^>]+>/g, ''))
+            : '');
+    }
+    return glossPlain;
+}
 function getMeaningPlain() {
     if (!meaningPlain) {
         meaningPlain = items.map((it) => it.meaning ? norm(it.meaning.replace(/<[^>]+>/g, '')) : '');
@@ -535,7 +644,7 @@ function runSearch(raw, opts = {}) {
     let list = [];
     let title = '';
 
-    if (isCyr(q)) {
+    if (L.isTarget(q)) {
         const exact = lemmaIdx.get(q);
         const formHits = lookupForms(q).filter((i) => i !== exact);
         if (exact !== undefined) {
@@ -559,29 +668,43 @@ function runSearch(raw, opts = {}) {
             else if (q.length >= 2 && mp[it.i].includes(q) && wholeWordIn(mp[it.i], q)) inMeaning.push(it);
         }
         list = prefix.concat(contains, inMeaning);
-        title = list.length ? `Các từ liên quan: ${prefix.length} bắt đầu bằng «${q}», ${contains.length} có chứa, ${inMeaning.length} xuất hiện trong ví dụ` : '';
+        // Không có gì liên quan: gợi ý từ gần giống (cùng phần đầu dài nhất)
+        if (exact === undefined && !formHits.length && !prefix.length && q.length >= 5) {
+            for (let k = q.length - 1; k >= 4; k--) {
+                const stem = q.slice(0, k);
+                const near = items.filter((it) => norm(it.lemma).startsWith(stem)).slice(0, 30);
+                if (near.length) { list = near.concat(list); title = `Không thấy «${raw.trim()}». Từ gần giống (cùng phần đầu «${stem}»):`; break; }
+            }
+        }
+        if (!title) title = list.length ? `Các từ liên quan: ${prefix.length} bắt đầu bằng «${q}», ${contains.length} có chứa, ${inMeaning.length} xuất hiện trong ví dụ` : '';
     } else {
         // Gợi ý khi gõ nhầm bàn phím hoặc gõ phiên âm Latinh
         const cands = [];
         const ql = q.replace(/\s/g, '');
-        for (const c of [fromLayout(ql), translit(ql)]) {
-            if (c !== q && isCyr(c) && !cands.includes(c) && (lemmaIdx.has(c) || lookupForms(c).length)) cands.push(c);
+        for (const c of L.suggest(ql)) {
+            if (c !== q && L.isTarget(c) && !cands.includes(c) && (lemmaIdx.has(c) || lookupForms(c).length)) cands.push(c);
         }
         if (cands.length) {
             hints = `<div class="alert alert-info py-2 mb-2">⌨️ Có phải bạn muốn gõ: ` +
                 cands.map((c) => `<a class="lemma-link" onclick="lookup(${jsArg(c)})">${esc(c)}</a>`).join(', ') + ' ?</div>';
         }
         // Tìm theo nghĩa tiếng Việt: ưu tiên khớp trọn từ, rồi theo tần suất
-        const mp = getMeaningPlain();
-        const strong = [], weak = [];
+        const mp = getMeaningPlain(), gp = getGlossPlain();
+        const best = [], strong = [], medium = [], weak = [];
         for (const it of items) {
             const t = mp[it.i];
             if (!t || !t.includes(q)) continue;
-            (wholeWordIn(t, q) ? strong : weak).push(it);
+            const g = gp[it.i];
+            if (g.includes(q) && wholeWordIn(g, q)) {
+                // nghĩa đầu tiên khớp → đưa lên trước nhất
+                const firstSense = g.split('►')[1] || '';
+                (firstSense.includes(q) && wholeWordIn(firstSense, q) ? best : strong).push(it);
+            } else if (wholeWordIn(t, q)) medium.push(it);
+            else weak.push(it);
         }
-        top.push(viQueryCardHtml(raw.trim(), strong.length + weak.length));
-        list = strong.concat(weak);
-        title = list.length ? `${list.length.toLocaleString('vi-VN')} từ có nghĩa chứa «${raw.trim()}» (khớp trọn từ xếp trước, theo độ thông dụng)` : '';
+        list = best.concat(strong, medium, weak);
+        top.push(viQueryCardHtml(raw.trim(), list.length));
+        title = list.length ? `${list.length.toLocaleString('vi-VN')} từ có nghĩa chứa «${raw.trim()}» — khớp ở nghĩa chính xếp trước, câu ví dụ xếp sau, cùng nhóm thì theo độ thông dụng` : '';
     }
 
     $('hintBar').innerHTML = hints;
@@ -615,15 +738,15 @@ function showHome() {
 function addHistory(w) {
     w = String(w || '').trim(); if (!w) return;
     searchHistory = [w, ...searchHistory.filter((h) => h !== w)].slice(0, 20);
-    store.set('hist50k', searchHistory);
+    store.set(KEY('hist50k'), searchHistory);
 }
-function clearHistory() { searchHistory = []; store.set('hist50k', searchHistory); if (!lastQuery && !savedView) showHome(); toast('Đã xoá lịch sử'); }
+function clearHistory() { searchHistory = []; store.set(KEY('hist50k'), searchHistory); if (!lastQuery && !savedView) showHome(); toast('Đã xoá lịch sử'); }
 
 function isFav(lemma) { return favorites.includes(lemma); }
 function toggleFav(lemma, btn) {
     if (isFav(lemma)) favorites = favorites.filter((x) => x !== lemma);
     else favorites = [lemma, ...favorites];
-    store.set('fav50k', favorites);
+    store.set(KEY('fav50k'), favorites);
     document.querySelectorAll('.fav-btn').forEach((b) => {
         if (b.dataset.lemma === lemma) { b.classList.toggle('on', isFav(lemma)); b.textContent = isFav(lemma) ? '★' : '☆'; }
     });
@@ -647,7 +770,9 @@ function toggleSavedView(force) {
 }
 function syncUrl(params, hash = '') {
     const u = new URL(location.href);
-    u.search = new URLSearchParams(params).toString();
+    const p = new URLSearchParams(params);
+    if (LANG !== 'ru') p.set('lang', LANG);
+    u.search = p.toString();
     u.hash = hash;
     window.history.replaceState(null, '', u);
 }
@@ -671,24 +796,12 @@ function cleanRawMeaning(html) {
     return clean;
 }
 
-function linksHtml(word, dir = 'ru') {
-    const w = encodeURIComponent(word);
-    if (dir === 'vi') {
-        return `<div class="ext-links">
-            <a href="https://translate.google.com/?sl=vi&tl=ru&text=${w}" target="_blank" rel="noopener">Google Dịch Việt→Nga</a>
-            <a href="https://translate.yandex.ru/?source_lang=vi&target_lang=ru&text=${w}" target="_blank" rel="noopener">Yandex Dịch</a>
-            <a href="https://vi.glosbe.com/vi/ru/${w}" target="_blank" rel="noopener">Glosbe</a>
-            <a href="https://tatoeba.org/vi/sentences/search?from=vie&query=${w}&to=rus" target="_blank" rel="noopener">Tatoeba</a>
-        </div>`;
-    }
-    return `<div class="ext-links">
-        <a href="https://translate.google.com/?sl=ru&tl=vi&text=${w}" target="_blank" rel="noopener">Google Dịch</a>
-        <a href="https://vtudien.com/nga-viet/dictionary/nghia-cua-tu-${w}" target="_blank" rel="noopener">Vtudien</a>
-        <a href="https://ru.wiktionary.org/wiki/${w}" target="_blank" rel="noopener">Wiktionary</a>
-        <a href="https://youglish.com/pronounce/${w}/russian" target="_blank" rel="noopener">Youglish</a>
-        <a href="https://tatoeba.org/vi/sentences/search?from=rus&query=${w}&to=vie" target="_blank" rel="noopener">Tatoeba</a>
-        <a href="https://context.reverso.net/translation/russian-english/${w}" target="_blank" rel="noopener">Reverso</a>
-    </div>`;
+function linksHtml(word, dir) {
+    const list = dir === 'vi' ? L.viLinks(word) : L.links(word);
+    return `<div class="ext-links">${list.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>`;
+}
+function buttonsHtml(word) {
+    return L.buttons(word).map(([t, u, c]) => `<a href="${u}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill ${c} fw-bold">${esc(t)}</a>`).join('');
 }
 
 function cardHtml(item, opts = {}) {
@@ -709,8 +822,6 @@ function cardHtml(item, opts = {}) {
     const limit = opts.top ? 900 : 250;
     const isLong = hasMeaning && item.meaning.length > limit;
     const fav = isFav(item.lemma);
-    const yandexUrl = `https://yandex.ru/search/?text=${encodeURIComponent(item.lemma)}`;
-    const googleUrl = `https://www.google.com/search?q=${encodeURIComponent('từ vựng tiếng nga ' + item.lemma)}`;
     const googleImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.lemma)}`;
     const kindTag = item.kind ? `<span class="kind-tag">${KIND_LABEL[item.kind]}</span>` : '';
     return `
@@ -726,8 +837,7 @@ function cardHtml(item, opts = {}) {
                 <div id="content-${uid}" class="meaning-wrapper ${isLong ? 'meaning-collapsed' : ''} mb-3">${meaningHtml}</div>
                 <div class="d-flex flex-wrap gap-2 pt-2 border-top">
                     <button onclick="readSingleCard('${uid}')" class="btn btn-sm btn-info text-white fw-bold" title="Đọc toàn bộ thẻ này">🎧</button>
-                    <a href="${yandexUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-danger fw-bold">Yandex</a>
-                    <a href="${googleUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-primary fw-bold">Google</a>
+                    ${buttonsHtml(item.lemma)}
                     <a href="${googleImgUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-light text-secondary" title="Hình ảnh">🖼️</a>
                     <button class="btn btn-sm btn-light" onclick="copyText(${jsArg(item.lemma)})" title="Sao chép">📋</button>
                     <button class="btn btn-sm btn-light" onclick="shareWord(${jsArg(item.lemma)})" title="Chia sẻ link">🔗</button>
@@ -752,12 +862,11 @@ function queryCardHtml(word, q, formHits) {
                 <div class="mb-1"><span class="lemma" onclick="speak(${jsArg(word)})">${esc(word)} <span style="font-size:0.7em">🔊</span></span></div>
                 <div id="content-${uid}" class="meaning-wrapper mb-2">
                     ${forms}
-                    <div class="mt-box mb-2" data-mt="${esc(word)}" data-sl="ru"><span class="text-muted small">🤖 Đang dịch máy…</span></div>
+                    <div class="mt-box mb-2" data-mt="${esc(word)}" data-sl="${L.code}"><span class="text-muted small">🤖 Đang dịch máy…</span></div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 pt-2 border-top mb-1">
                     <button onclick="readSingleCard('${uid}')" class="btn btn-sm btn-info text-white fw-bold" title="Nghe">🎧</button>
-                    <a href="https://yandex.ru/search/?text=${encodeURIComponent(word)}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-danger fw-bold">Yandex</a>
-                    <a href="https://www.google.com/search?q=${encodeURIComponent('từ vựng tiếng nga ' + word)}" target="_blank" rel="noopener" class="btn btn-sm btn-light flex-fill text-primary fw-bold">Google</a>
+                    ${buttonsHtml(word)}
                     <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(word)}" target="_blank" rel="noopener" class="btn btn-sm btn-light text-secondary">🖼️</a>
                     <button class="btn btn-sm btn-light" onclick="copyText(${jsArg(word)})" title="Sao chép">📋</button>
                 </div>
@@ -773,7 +882,7 @@ function viQueryCardHtml(word, count) {
             <div class="p-3">
                 <div class="match-tag">Tra nghĩa tiếng Việt</div>
                 <div class="mb-1"><span class="lemma" style="cursor:default">«${esc(word)}»</span></div>
-                <div class="mb-2 small text-muted">${count ? `Tìm thấy ${count.toLocaleString('vi-VN')} từ tiếng Nga có nghĩa này — từ thông dụng nhất ở ngay bên dưới.` : 'Không thấy trong nghĩa của 50k từ.'}</div>
+                <div class="mb-2 small text-muted">${count ? `Tìm thấy ${count.toLocaleString('vi-VN')} từ tiếng ${L.name} có nghĩa này — từ thông dụng nhất ở ngay bên dưới.` : 'Không thấy trong nghĩa của 50k từ.'}</div>
                 <div class="mt-box mb-2" data-mt="${esc(word)}" data-sl="vi"><span class="text-muted small">🤖 Đang dịch máy…</span></div>
                 ${linksHtml(word, 'vi')}
             </div>
@@ -785,7 +894,7 @@ const mtCache = new Map();
 async function fillMachineTranslations() {
     const boxes = document.querySelectorAll('.mt-box[data-mt]');
     for (const box of boxes) {
-        const text = box.dataset.mt, sl = box.dataset.sl, tl = sl === 'ru' ? 'vi' : 'ru';
+        const text = box.dataset.mt, sl = box.dataset.sl, tl = sl === 'vi' ? L.code : 'vi';
         if (!navigator.onLine) { box.remove(); continue; }
         const key = sl + '|' + text;
         try {
@@ -799,10 +908,10 @@ async function fillMachineTranslations() {
             }
             if (!box.isConnected) continue;
             const main = (data[0] || []).map((s) => s[0]).join('');
-            let html = `<div><span class="text-muted small">🤖 Dịch máy (Google):</span> <b>${tl === 'ru' ? `<a class="lemma-link" onclick="lookup(${jsArg(main)})">${esc(main)}</a>` : esc(main)}</b></div>`;
+            let html = `<div><span class="text-muted small">🤖 Dịch máy (Google):</span> <b>${tl === L.code ? `<a class="lemma-link" onclick="lookup(${jsArg(main)})">${esc(main)}</a>` : esc(main)}</b></div>`;
             if (Array.isArray(data[1])) {
                 html += data[1].slice(0, 4).map((g) => {
-                    const words = (g[1] || []).slice(0, 8).map((w) => tl === 'ru' ? `<a class="lemma-link" onclick="lookup(${jsArg(w)})">${esc(w)}</a>` : esc(w));
+                    const words = (g[1] || []).slice(0, 8).map((w) => tl === L.code ? `<a class="lemma-link" onclick="lookup(${jsArg(w)})">${esc(w)}</a>` : esc(w));
                     return `<div class="small"><i>${esc(g[0] || '')}</i>: ${words.join(', ')}</div>`;
                 }).join('');
             }
@@ -843,7 +952,7 @@ function copyText(t) {
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Đã sao chép: ' + t, 1300)).catch(() => toast('Không sao chép được'));
 }
 function shareWord(w) {
-    const u = new URL(location.href); u.search = '?q=' + encodeURIComponent(w); u.hash = '';
+    const u = new URL(location.href); u.search = (LANG !== 'ru' ? '?lang=' + LANG + '&' : '?') + 'q=' + encodeURIComponent(w); u.hash = '';
     if (navigator.share) navigator.share({ title: w + ' – 50k Nga', url: u.toString() }).catch(() => {});
     else copyText(u.toString());
 }
@@ -871,8 +980,8 @@ document.addEventListener('keydown', (e) => {
 // Nháy đúp vào một từ tiếng Nga trong thẻ để tra luôn
 document.addEventListener('dblclick', (e) => {
     if (!e.target.closest('.meaning-wrapper')) return;
-    const sel = window.getSelection().toString().trim().replace(/[^а-яёА-ЯЁ\-]/g, '');
-    if (sel && isCyr(sel)) { e.preventDefault(); lookup(sel.toLowerCase()); }
+    const sel = window.getSelection().toString().trim().replace(L.wordChars, '');
+    if (sel && L.isTarget(sel)) { e.preventDefault(); lookup(sel.toLowerCase()); }
 });
 
 $('loadMoreBtn').addEventListener('click', renderNextBatch);
@@ -926,7 +1035,7 @@ window.openSettings = function () {
 
 // --- QUẢN LÝ GIỌNG ĐỌC ---
 let availableVoices = [];
-let selectedRuVoiceURI = store.get('ruVoiceURI2', '') || '';
+let selectedRuVoiceURI = store.get(KEY('ruVoiceURI2'), '') || '';
 let selectedViVoiceURI = store.get('viVoiceURI2', '') || '';
 let speechRate = parseFloat(store.get('speechRate2', 1)) || 1.0;
 $('rateRange').value = speechRate;
@@ -942,7 +1051,7 @@ function populateVoiceList() {
         const option = document.createElement('option');
         option.textContent = `${voice.name} (${voice.lang})`;
         option.value = voice.voiceURI;
-        if (voice.lang.includes('ru')) { ruSelect.appendChild(option); if (voice.voiceURI === selectedRuVoiceURI) option.selected = true; }
+        if (voice.lang.toLowerCase().startsWith(L.code)) { ruSelect.appendChild(option); if (voice.voiceURI === selectedRuVoiceURI) option.selected = true; }
         else if (voice.lang.includes('vi')) { viSelect.appendChild(option); if (voice.voiceURI === selectedViVoiceURI) option.selected = true; }
     });
 }
@@ -955,7 +1064,7 @@ window.saveVoiceSettings = function () {
     selectedViVoiceURI = $('viVoiceSelect').value;
     speechRate = parseFloat($('rateRange').value);
     $('rateValue').innerText = speechRate;
-    store.set('ruVoiceURI2', selectedRuVoiceURI);
+    store.set(KEY('ruVoiceURI2'), selectedRuVoiceURI);
     store.set('viVoiceURI2', selectedViVoiceURI);
     store.set('speechRate2', speechRate);
 };
@@ -1004,7 +1113,9 @@ async function saveOffline(force) {
     if (!('caches' in window)) { toast('Trình duyệt này không hỗ trợ lưu offline'); return; }
     try {
         const cache = await caches.open(CACHE_NAME);
-        const urls = [fileUrl(FILES.data), fileUrl(FILES.forms), fileUrl(FILES.meta), fileUrl(FILES.patch), './', 'index.html'];
+        const langs = force ? Object.values(LANGS) : [L];
+        const urls = ['./', 'index.html'];
+        for (const lg of langs) for (const f of Object.values(lg.files)) urls.push(fileUrl(f));
         for (const u of urls) {
             if (force || !(await cache.match(u))) {
                 const res = await fetch(u, { cache: force ? 'reload' : 'default' });
@@ -1025,8 +1136,8 @@ async function refreshOfflineStatus() {
     let size = '';
     try { if (navigator.storage && navigator.storage.estimate) { const est = await navigator.storage.estimate(); size = ` (đang dùng ~${(est.usage / 1e6).toFixed(0)} MB bộ nhớ)`; } } catch (e) {}
     $('offlineStatus').innerHTML = ok
-        ? `✅ Dữ liệu đã được lưu trên máy — tra từ được cả khi không có mạng${size}.`
-        : '⏳ Chưa lưu offline. Bấm nút bên dưới (cần ~26 MB, tải một lần).';
+        ? `✅ Bản tiếng ${L.name} đã được lưu trên máy — tra từ được cả khi không có mạng${size}.`
+        : `⏳ Chưa lưu offline bản tiếng ${L.name}. Bấm nút bên dưới (tải một lần).`;
     let help = '';
     if (isStandalone()) help = 'Bạn đang dùng bản app đã cài.';
     else if (isIOS()) help = 'iPhone/iPad: mở bằng Safari → nút Chia sẻ (□↑) → <b>Thêm vào MH chính</b>.';
@@ -1051,7 +1162,7 @@ function speakSegments(segments, index = 0, onComplete = null) {
     const u = new SpeechSynthesisUtterance(segment.text);
     u.lang = segment.lang;
     let targetVoice = null;
-    if (u.lang === 'ru-RU' && selectedRuVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedRuVoiceURI);
+    if (u.lang === L.tts && selectedRuVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedRuVoiceURI);
     else if (u.lang === 'vi-VN' && selectedViVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedViVoiceURI);
     if (targetVoice) u.voice = targetVoice;
     u.rate = (u.lang === 'vi-VN') ? speechRate * 0.9 : speechRate;
@@ -1157,12 +1268,23 @@ function splitSmart(text, lang) {
 
 function parseMixedText(text) {
     if (!text) return [];
+    if (LANG === 'en') {
+        const out = [];
+        for (const chunk of text.split(/(?<=[.;:!?—•()])\s*|\s+—\s+/)) {
+            if (!chunk || !chunk.trim()) continue;
+            const lang = VI_CHARS.test(chunk) ? 'vi-VN' : L.tts;
+            const last = out[out.length - 1];
+            if (last && last.lang === lang && last.text.length < 120) last.text += ' ' + chunk;
+            else out.push({ text: chunk, lang });
+        }
+        return out.flatMap((p) => splitSmart(p.text, p.lang));
+    }
     const rawParts = [];
     let currentBuffer = '', currentLang = null;
     for (const char of text) {
         const code = char.charCodeAt(0);
-        const charLang = (code >= 1024 && code <= 1279) ? 'ru-RU' : 'vi-VN';
-        if (/[0-9\s.,!?;:()"'`\-]/.test(char)) { currentBuffer += char; continue; }
+        const charLang = L.isTargetChar(code) ? L.tts : 'vi-VN';
+        if (/[0-9\s.,!?;:()"'`\-—]/.test(char)) { currentBuffer += char; continue; }
         if (currentLang === null) currentLang = charLang;
         if (charLang !== currentLang) {
             if (currentBuffer.trim()) rawParts.push({ text: currentBuffer, lang: currentLang });
