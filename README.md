@@ -11,11 +11,17 @@ Xem tại: https://x102.github.io/50krussian/
 - Tiếng Trung: tra bằng chữ Hán (giản/phồn), pinyin (xuexi, xuéxí), âm Hán Việt (học tập → 学习); cụm dài được tách thành từ (我爱学习中文 → 我 + 爱 + 学习 + 中文).
 - Cài như ứng dụng (PWA) và tra offline; lưu từ ★, lịch sử tra, link chia sẻ `?q=từ`, chế độ tối, nghe đọc cả trang.
 
+## Tải dữ liệu
+Web không tải cả file lớn lúc mở: chỉ tải `data/<lang>/index.json` (danh sách từ, vài trăm KB) và phần nghĩa của những thẻ đang hiện (`data/<lang>/mNNN.json`, ~400 KB/phần). Tra theo nghĩa tiếng Việt mới tải dần toàn bộ. Lưu offline toàn bộ là tuỳ chọn trong ⚙️.
+
+Sau khi sửa dữ liệu gốc (file JSON lớn), chạy `python3 tools/split_data.py` để tạo lại các phần, rồi tăng `DATA_VERSION`/`CACHE_NAME` trong `index.html` và `CACHE` trong `sw.js`.
+
 ## Cấu trúc
 | Tệp | Nội dung |
 |---|---|
 | `index.html` | Toàn bộ giao diện và mã |
 | `russian_learning_data(5).json` | 49.998 mục: lemma, meaning (HTML), ipm, abs_frequency |
+| `data/ru/`, `data/en/`, `data/zh/` | Dữ liệu web thực sự tải: `index.json` + các phần nghĩa `mNNN.json` (tạo bằng `tools/split_data.py`) |
 | `data/ru_forms.txt` | ~833 nghìn dạng biến đổi → nguyên thể (tạo bằng `tools/build_ru_forms.py`) |
 | `data/ru_meta.json` | `formOf` (mục không có nghĩa → nguyên thể), `kind` (tên người, họ, địa danh…) |
 | `data/ru_patch.json` | Sửa tay từng mục mà không phải sửa file lớn |

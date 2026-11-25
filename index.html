@@ -43,8 +43,16 @@
         .tool-btn { white-space: nowrap; }
 
         /* --- BỐ CỤC: xếp theo HÀNG (trái → phải, rồi xuống hàng) để đọc liền mạch --- */
+        /* không để trình duyệt "neo" vào nút tải thêm/chân trang khi chèn thẻ, tránh trang tự trôi */
+        #loadingBox, #loadMoreBtn, footer { overflow-anchor: none; }
         #wordList.view-grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
         #wordList.view-grid .word-card { margin-bottom: 0; }
+        /* Cột kiểu báo (đọc từ trên xuống trong từng cột) */
+        #wordList.view-columns { column-count: 1; column-gap: 15px; }
+        @media (min-width: 576px) { #wordList.view-columns { column-count: 2; } }
+        @media (min-width: 992px) { #wordList.view-columns { column-count: 3; } }
+        @media (min-width: 1200px) { #wordList.view-columns { column-count: 4; } }
+        @media (min-width: 1800px) { #wordList.view-columns { column-count: 5; } }
         /* Danh sách 1 cột */
         #wordList.view-list { max-width: 920px; margin: 0 auto; }
         #wordList.view-list .word-card .meaning-collapsed { max-height: 220px; }
@@ -66,7 +74,12 @@
         #wordList.view-compact .word-card:not(.expanded) .meaning-wrapper br { display: none; }
         #wordList.view-compact .word-card.expanded .meaning-wrapper { max-height: none; mask-image: none; -webkit-mask-image: none; }
         #wordList.view-compact .word-card.expanded .toggle-btn { display: none !important; }
-        .view-btns .btn { min-width: 38px; }
+        .view-btns .btn { min-width: 34px; padding-left: 8px; padding-right: 8px; }
+        .search-col { min-width: 260px; }
+        .toolbar-col #rankInput { width: 76px; flex: 0 0 76px; }
+        @media (max-width: 575px) { .toolbar-col .view-btns { order: 9; } }
+        .resume-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+        .resume-bar .progress { flex: 1 1 160px; height: 6px; min-width: 120px; }
 
         /* --- THẺ ĐANG TRA (luôn ở đầu) --- */
         #topCards { display: grid; gap: 15px; grid-template-columns: 1fr; margin-bottom: 15px; align-items: start; }
@@ -185,7 +198,7 @@
 <div class="sticky-header">
     <div class="container-fluid px-3 px-md-4">
         <div class="row align-items-center g-2">
-            <div class="col-12 col-lg-3 d-flex align-items-center justify-content-between">
+            <div class="col-12 col-lg-auto d-flex align-items-center justify-content-between">
                 <div>
                     <div class="btn-group btn-group-sm mb-1" role="group" aria-label="Ngôn ngữ">
                         <a href="?lang=ru" id="langRu" class="btn btn-outline-primary" onclick="return switchLang('ru')">🇷🇺 Nga</a>
@@ -198,7 +211,7 @@
                 </div>
                 <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="openSettings()" title="Cài đặt">⚙️</button>
             </div>
-            <div class="col-12 col-md-7 col-lg-5">
+            <div class="col-12 col-md col-lg search-col">
                 <div class="search-wrap">
                     <input type="search" id="searchInput" class="form-control" autocomplete="off" autocapitalize="off" spellcheck="false"
                            placeholder="Gõ từ tiếng Nga (kể cả dạng chia: книги, пошёл…) hoặc nghĩa tiếng Việt" aria-label="Tìm từ">
@@ -206,16 +219,18 @@
                 </div>
                 <div class="kbd-hint d-none d-md-block mt-1">Phím <b>/</b> để tìm · <b>Esc</b> để xoá · nháy đúp vào từ bất kỳ trong thẻ để tra</div>
             </div>
-            <div class="col-12 col-md-5 col-lg-4 d-flex gap-1 justify-content-md-end">
+            <div class="col-12 col-md-auto d-flex flex-wrap gap-1 justify-content-md-end toolbar-col">
                 <div class="btn-group view-btns" role="group" aria-label="Kiểu xem">
                     <button class="btn btn-outline-secondary" data-view="grid" onclick="setView('grid')" title="Lưới ngang: đọc từ trái sang phải">▦</button>
+                    <button class="btn btn-outline-secondary" data-view="columns" onclick="setView('columns')" title="Cột kiểu báo: đọc từ trên xuống trong từng cột, xếp khít">▥</button>
                     <button class="btn btn-outline-secondary" data-view="list" onclick="setView('list')" title="Danh sách 1 cột">☰</button>
                     <button class="btn btn-outline-secondary" data-view="compact" onclick="setView('compact')" title="Gọn: mỗi từ một dòng, bấm để mở">≡</button>
                 </div>
                 <button id="btnSaved" class="btn btn-outline-warning tool-btn" onclick="toggleSavedView()" title="Từ đã lưu">★ <span id="savedCount">0</span></button>
                 <button class="btn btn-outline-secondary tool-btn" onclick="randomWord()" title="Từ ngẫu nhiên">🎲</button>
                 <button id="btnPlayAll" class="btn btn-outline-success" onclick="togglePlayAll()" title="Đọc toàn bộ trang">▶</button>
-                <input type="number" id="rankInput" class="form-control" style="max-width:90px" placeholder="STT" min="1" aria-label="Số thứ tự">
+                <button id="btnResume" class="btn btn-outline-info tool-btn" onclick="resumeProgress()" title="Học tiếp từ chỗ đã dừng" style="display:none">📍 <span id="resumeRank"></span></button>
+                <input type="number" id="rankInput" class="form-control" placeholder="STT" min="1" aria-label="Số thứ tự">
                 <button class="btn btn-primary" onclick="jumpToRank()">Go</button>
                 <button class="btn btn-outline-secondary d-none d-lg-inline-block" onclick="openSettings()" title="Cài đặt, cài app, offline">⚙️</button>
             </div>
@@ -242,7 +257,7 @@
             <div class="small text-muted mt-2" id="loadText">Đang tải dữ liệu…</div>
             <div class="progress mt-2" id="loadProgress" style="height:6px"><div class="progress-bar" id="loadBar" style="width:0%"></div></div>
         </div>
-        <button id="loadMoreBtn" class="btn btn-outline-primary px-5 rounded-pill shadow-sm" style="display:none;">Xem thêm</button>
+        <button id="loadMoreBtn" class="btn btn-outline-primary px-5 rounded-pill shadow-sm" style="display:none;overflow-anchor:none">Xem thêm</button>
     </div>
 </div>
 
@@ -280,14 +295,25 @@
                     <li>🔹 <strong>Tra cứu ngoài:</strong> Google Translate, Yandex, Google Images, Vtudien, Youglish, Wiktionary, Tatoeba.</li>
                     <li>🔹 <strong>Tham khảo thêm:</strong><br>
                         <a href="https://chromewebstore.google.com/detail/bidcnmfhffpamjhgkemdmjdmnchjnmdf?utm_source=item-share-cb" target="_blank" rel="noopener">RussianGram: Đánh trọng âm trên Chrome</a></li>
-                    <li>🔹 <strong>Các công cụ khác tôi tạo:</strong><br>
-                        <a href="https://lopmaybay-mediasubtitle.hf.space/">1. Tool tạo sub cho video/audio</a><br>
-                        <a href="https://lopmaybay.github.io/hoctiengnga/">2. Đọc hiểu văn bản tiếng Nga</a><br>
-                        <a href="https://x102.github.io/tiengtrungdichi/">3. Đọc hiểu tiếng Trung</a><br>
-                        <a href="https://x102.github.io/tiengNhat/">4. Đọc hiểu tiếng Nhật</a><br>
-                        <a href="https://x102.github.io/tiengHan/">5. Đọc hiểu tiếng Hàn</a><br>
-                        <a href="https://x102.github.io/tiengAnh/">6. Đọc hiểu tiếng Anh</a><br>
-                        <a href="https://x102.github.io/videopause/">7. Công cụ xem media với sub nhiều thứ tiếng</a></li>
+                    <li class="mt-3">
+                        <div class="p-3 rounded-3 border" style="background:var(--top-bg);border-color:var(--top-border)!important">
+                            <div class="fw-bold mb-1" style="color:var(--bs-body-color)">🇨🇳 Học tiếng Trung bài bản cùng
+                                <a href="https://dichi-msutong.pages.dev/gioi-thieu/" target="_blank" rel="noopener" class="text-decoration-none">Tiếng Trung DICHI</a></div>
+                            <div class="small">
+                                Web bài giảng tương tác theo giáo trình <b>速通汉语 Msutong</b> và <b>HSK 3.0</b> của ThS. Phạm Kiều Oanh (Đại học Thành Đông),
+                                lộ trình từ con số 0 đến HSK 3:
+                                nghe <b>audio gốc từng câu</b>, <b>bấm chữ là tra</b> (pinyin, Hán Việt, bộ thủ, mẹo nhớ), <b>tập viết chữ theo nét</b>,
+                                bài tập có cô chấm, thẻ ghi nhớ và trợ lý AI giải thích bằng tiếng Việt.<br>
+                                🎧 Kèm <b>SubLingo</b>: học qua video có phụ đề song ngữ, gặp từ hay thì lưu ngay vào sổ để ôn.
+                                Cài như app trên điện thoại, tiến độ đồng bộ với máy tính.
+                            </div>
+                            <div class="mt-2 d-flex flex-wrap gap-2">
+                                <a href="https://dichi-msutong.pages.dev/gioi-thieu/" target="_blank" rel="noopener" class="btn btn-sm btn-danger">Xem giới thiệu</a>
+                                <a href="https://dichi-msutong.pages.dev/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-danger">Xem web bài giảng</a>
+                                <a href="https://zalo.me/0865580502" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Nhắn Zalo đăng ký</a>
+                            </div>
+                        </div>
+                    </li>
                 </ul>
             </div>
 
@@ -331,7 +357,12 @@
                 <div class="mb-2 small" id="offlineStatus">Đang kiểm tra…</div>
                 <div class="d-flex flex-wrap gap-2 mb-2">
                     <button class="btn btn-primary btn-sm" id="btnInstall" onclick="installApp()" style="display:none">Cài app</button>
-                    <button class="btn btn-outline-primary btn-sm" onclick="saveOffline(true)">⬇️ Tải / cập nhật offline (cả Nga, Anh, Trung)</button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="saveOffline('auto')">⬇️ Lưu offline bản đang xem</button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="saveOffline('all')">⬇️ Lưu cả Nga, Anh, Trung (~60 MB)</button>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="offlineAuto" onchange="toggleOfflineAuto(this.checked)">
+                    <label class="form-check-label small" for="offlineAuto">Mỗi lần mở, tự lưu toàn bộ bản đang xem ở nền (cho ai hay dùng khi không có mạng)</label>
                 </div>
                 <div class="small text-muted mb-4" id="installHelp"></div>
 
@@ -381,8 +412,8 @@
 // =====================================================================
 //  CẤU HÌNH
 // =====================================================================
-const DATA_VERSION = '2026-11-25c';
-const CACHE_NAME = '50k-ru-v4';              // phải trùng với sw.js
+const DATA_VERSION = '2026-11-25d';
+const CACHE_NAME = '50k-ru-v5';              // phải trùng với sw.js
 const VI_CHARS = /[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/i;
 const enc = encodeURIComponent;
 // chữ chỉ tiếng Việt có (pinyin không dùng) — để phân biệt pinyin với tiếng Việt
@@ -396,13 +427,12 @@ const LANGS = {
         code: 'ru', flag: '🇷🇺', name: 'Nga', tts: 'ru-RU',
         title: '50k Từ Tiếng Nga Thông Dụng',
         placeholder: 'Gõ từ tiếng Nga (kể cả dạng chia: книги, пошёл…) hoặc nghĩa tiếng Việt',
+        dir: 'data/ru',                              // index.json + m000.json… (tạo bằng tools/split_data.py)
         files: {
-            data:  'russian_learning_data(5).json',  // [{lemma, meaning, ipm, abs_frequency}]
             forms: 'data/ru_forms.txt',              // dạng biến đổi → nguyên thể (pymorphy3)
             meta:  'data/ru_meta.json',              // {formOf, kind}
             patch: 'data/ru_patch.json'              // sửa tay từng mục, không phải sửa file lớn
         },
-        approxBytes: 26e6,
         isTarget: (q) => /[а-яё]/i.test(q),
         wordChars: /[^а-яёА-ЯЁ\-]/g,
         isTargetChar: (code) => code >= 1024 && code <= 1279,
@@ -427,11 +457,10 @@ const LANGS = {
         code: 'en', flag: '🇬🇧', name: 'Anh', tts: 'en-US',
         title: '50k Từ Tiếng Anh Thông Dụng',
         placeholder: 'Gõ từ tiếng Anh (kể cả dạng chia: went, children, better…) hoặc nghĩa tiếng Việt có dấu',
+        dir: 'data/en',
         files: {
-            data:  'data/en_learning_data.json',     // [{lemma, meaning, ipm}] — từ điển Anh-Việt + wordfreq
             forms: 'data/en_forms.txt'               // dạng biến đổi → nguyên thể (lemminflect)
         },
-        approxBytes: 15.6e6,
         isTarget: (q) => /[a-z]/i.test(q) && !VI_CHARS.test(q),
         wordChars: /[^a-zA-Z'\-]/g,
         isTargetChar: (code) => code < 128,
@@ -456,11 +485,10 @@ const LANGS = {
         code: 'zh', mt: 'zh-CN', flag: '🇨🇳', name: 'Trung', tts: 'zh-CN',
         title: '50k Từ Tiếng Trung Thông Dụng',
         placeholder: 'Gõ chữ Hán (giản/phồn thể), pinyin (xuexi, xuéxí), âm Hán Việt (học tập) hoặc nghĩa tiếng Việt',
+        dir: 'data/zh',
         files: {
-            data:  'data/zh_learning_data.json',     // [{lemma, meaning, ipm, py, pyk, hv, hsk, trad, src}]
             forms: 'data/zh_forms.txt'               // phồn thể → giản thể
         },
-        approxBytes: 26.4e6,
         isTarget: (q) => CJK_RE.test(q),
         wordChars: /[^\u3400-\u9fff\uf900-\ufaff]/g,
         isTargetChar: (code) => (code >= 0x3400 && code <= 0x9fff) || (code >= 0xf900 && code <= 0xfaff),
@@ -570,18 +598,17 @@ function translit(s) {
 // =====================================================================
 //  TẢI DỮ LIỆU
 // =====================================================================
-async function fetchWithProgress(url) {
+async function fetchWithProgress(url, approx) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(res.status + ' ' + url);
     if (!res.body || !res.body.getReader) return res.text();
     const reader = res.body.getReader();
     const chunks = []; let got = 0;
-    const approx = L.approxBytes;
     for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         chunks.push(value); got += value.length;
-        $('loadText').textContent = `Đang tải dữ liệu… ${(got / 1e6).toFixed(1)} MB`;
+        $('loadText').textContent = `Đang tải danh sách từ… ${(got / 1e6).toFixed(1)} MB`;
         $('loadBar').style.width = Math.min(98, got / approx * 100) + '%';
     }
     const all = new Uint8Array(got); let off = 0;
@@ -589,39 +616,113 @@ async function fetchWithProgress(url) {
     return new TextDecoder('utf-8').decode(all);
 }
 
+// ---------- Dữ liệu chia phần: danh sách từ tải ngay, phần nghĩa tải khi cần ----------
+let shardStarts = [], shardBytes = [];
+const shardState = [];                      // Promise cho từng phần nghĩa
+let loadedShards = 0, PATCH = {};
+let mpArr = [], gpArr = [];                 // nghĩa dạng chữ thường (để tìm), nghĩa chính (bỏ ví dụ)
+const indexUrl = (lg) => fileUrl(lg.dir + '/index.json');
+const shardUrl = (lg, k) => fileUrl(`${lg.dir}/m${String(k).padStart(3, '0')}.json`);
+function shardOf(i) {
+    let lo = 0, hi = shardStarts.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (shardStarts[mid] <= i) lo = mid; else hi = mid - 1; }
+    return lo;
+}
+const stripTags = (h) => h.replace(/<[^>]+>/g, '');
+function loadShard(k) {
+    if (shardState[k]) return shardState[k];
+    shardState[k] = fetch(shardUrl(L, k))
+        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((arr) => {
+            const start = shardStarts[k];
+            arr.forEach((m, j) => {
+                const it = items[start + j]; if (!it) return;
+                const p = PATCH[it.orig];
+                it.meaning = p && p.meaning !== undefined ? p.meaning : m;
+                mpArr[it.i] = it.meaning ? norm(stripTags(it.meaning)) : '';
+                gpArr[it.i] = it.meaning ? norm(stripTags(it.meaning.replace(/<div class="(?:example|idiom|idiom-mean)">[\s\S]*?<\/div>/g, ' '))) : '';
+            });
+            loadedShards++;
+            return true;
+        })
+        .catch((e) => { shardState[k] = null; throw e; });
+    return shardState[k];
+}
+function ensureItems(list) {
+    const ks = new Set();
+    for (const it of list) if (it && it.meaning === undefined) ks.add(shardOf(it.i));
+    return Promise.all([...ks].map(loadShard));
+}
+const allLoaded = () => shardStarts.length > 0 && loadedShards >= shardStarts.length;
+let allLoading = null;
+// Tải toàn bộ phần nghĩa (khi tra theo nghĩa tiếng Việt): 3 phần song song, báo tiến độ
+function loadAllShards(onProgress) {
+    if (allLoaded()) return Promise.resolve();
+    if (!allLoading) {
+        allLoading = (async () => {
+            const todo = shardStarts.map((_, k) => k).filter((k) => !shardState[k]);
+            const total = shardBytes.reduce((a, b) => a + b, 0);
+            let next = 0;
+            const worker = async () => {
+                while (next < todo.length) {
+                    const k = todo[next++];
+                    try { await loadShard(k); } catch (e) {}
+                    const done = shardBytes.reduce((a, b, j) => a + (items[shardStarts[j]] && items[shardStarts[j]].meaning !== undefined ? b : 0), 0);
+                    allProgress = Math.round(done / total * 100);
+                    if (onProgress) onProgress(allProgress);
+                }
+            };
+            await Promise.all([worker(), worker(), worker()]);
+            await Promise.all(shardState.filter(Boolean).map((p) => p.catch(() => {})));
+            allLoading = null;
+        })();
+    }
+    return allLoading;
+}
+let allProgress = 0;
+
 async function init() {
     try {
-        const [raw, meta, patch] = await Promise.all([
-            fetchWithProgress(fileUrl(FILES.data)).then(JSON.parse),
+        const [idx, meta, patch] = await Promise.all([
+            fetchWithProgress(indexUrl(L), LANG === 'zh' ? 2.8e6 : 1.1e6).then(JSON.parse),
             FILES.meta ? fetch(fileUrl(FILES.meta)).then((r) => r.ok ? r.json() : {}).catch(() => ({})) : {},
             FILES.patch ? fetch(fileUrl(FILES.patch)).then((r) => r.ok ? r.json() : {}).catch(() => ({})) : {}
         ]);
+        PATCH = patch;
+        shardStarts = idx.shards; shardBytes = idx.shardBytes;
         const formOf = meta.formOf || {}, kind = meta.kind || {};
-        items = raw.map((x, i) => {
-            const p = patch[x.lemma] || {};
+        const col = (f, i) => (idx[f] ? idx[f][i] || '' : '');
+        const fmtHsk = (h) => { if (!h) return ''; const [n, o] = h.split('/'); return [n ? `HSK3.0: ${n}` : '', o ? `HSK2.0: ${o}` : ''].filter(Boolean).join(' · '); };
+        items = idx.lemma.map((lemma, i) => {
+            const p = patch[lemma] || {};
+            const py = col('py', i);
             return {
-                i, rank: i + 1,
-                lemma: p.lemma || x.lemma,
-                meaning: p.meaning !== undefined ? p.meaning : x.meaning,
-                ipm: x.ipm,
+                i, rank: i + 1, orig: lemma,
+                lemma: p.lemma || lemma,
+                meaning: undefined,                               // chưa tải
+                hasM: idx.hm[i] === '1' || !!p.meaning,
+                ipm: idx.ipm[i],
                 kind: kind[i] || null,
                 formOf: formOf[i] !== undefined ? formOf[i] : null,
                 see: p.see || null,
-                py: x.py || '', pyk: x.pyk || '', hv: x.hv || '', hsk: x.hsk || '', trad: x.trad || '', src: x.src || ''
+                py, pyk: py ? py.split(' ').map(toneless).join(' ') : '',
+                hv: col('hv', i), hsk: fmtHsk(col('hsk', i)), trad: col('trad', i), src: col('src', i)
             };
         });
+        mpArr = new Array(items.length).fill(''); gpArr = new Array(items.length).fill('');
         items.forEach((it) => { const k = norm(it.lemma); if (!lemmaIdx.has(k)) lemmaIdx.set(k, it.i); });
 
         // Dạng biến đổi: tải nền, không chặn giao diện
         fetch(fileUrl(FILES.forms)).then((r) => r.ok ? r.text() : '').then((t) => {
             formsLines = t ? t.split('\n') : [];
-            if (lastQuery) runSearch(lastQuery, { keepScroll: true });
+            if (lastQuery) runSearch(searchInput.value, { keepScroll: true });
         }).catch(() => { formsLines = []; });
 
         $('loadingBox').style.display = 'none';
-        const withMeaning = items.filter((x) => x.meaning).length;
+        const withMeaning = items.filter((x) => x.hasM).length;
         $('statusDisplay').innerText = `Tổng: ${items.length.toLocaleString('vi-VN')} từ · ${withMeaning.toLocaleString('vi-VN')} có nghĩa`;
         updateSavedCount();
+        updateResumeBtn();
 
         // Đọc tham số trên URL: ?q=..., ?r=..., #saved
         const params = new URLSearchParams(location.search);
@@ -689,21 +790,8 @@ function lookupForms(q) {
 // =====================================================================
 //  TÌM KIẾM
 // =====================================================================
-let glossPlain = null;    // nghĩa chính (bỏ câu ví dụ, thành ngữ) để xếp hạng khi tra tiếng Việt
-function getGlossPlain() {
-    if (!glossPlain) {
-        glossPlain = items.map((it) => it.meaning
-            ? norm(it.meaning.replace(/<div class="(?:example|idiom|idiom-mean)">[\s\S]*?<\/div>/g, ' ').replace(/<[^>]+>/g, ''))
-            : '');
-    }
-    return glossPlain;
-}
-function getMeaningPlain() {
-    if (!meaningPlain) {
-        meaningPlain = items.map((it) => it.meaning ? norm(it.meaning.replace(/<[^>]+>/g, '')) : '');
-    }
-    return meaningPlain;
-}
+function getGlossPlain() { return gpArr; }     // chỉ có ở phần nghĩa đã tải
+function getMeaningPlain() { return mpArr; }
 const isLetter = (c) => !!c && /\p{L}/u.test(c);
 function wholeWordIn(text, q) {
     let from = 0;
@@ -719,12 +807,14 @@ function runSearch(raw, opts = {}) {
     let q = norm(raw);
     lastQuery = q;
     savedView = false; updateSavedBtn();
+    browseMode = !q;
     $('clearSearch').style.display = raw ? 'block' : 'none';
     syncUrl(q ? { q: raw.trim() } : {});
     if (!q) { showHome(); return; }
 
-    const top = [];     // html các thẻ ghim ở đầu
+    const top = [];     // các thẻ ghim ở đầu (html, hoặc {item, opts} để vẽ khi đã tải nghĩa)
     let hints = '';
+    let partialNote = '';
     let list = [];
     let title = '';
 
@@ -733,18 +823,18 @@ function runSearch(raw, opts = {}) {
         const formHits = lookupForms(q).filter((i) => i !== exact);
         if (exact !== undefined) {
             const it = items[exact];
-            top.push(cardHtml(it, { top: true, tag: 'Đúng từ bạn tra' }));
-            if (it.formOf !== null) top.push(cardHtml(items[it.formOf], { top: true, tag: `Nguyên thể của «${it.lemma}»`, gray: true }));
-            if (it.see) { const s = lemmaIdx.get(norm(it.see)); if (s !== undefined) top.push(cardHtml(items[s], { top: true, tag: 'Xem mục chính', gray: true })); }
-            formHits.slice(0, 2).forEach((i) => top.push(cardHtml(items[i], { top: true, tag: `«${it.lemma}» cũng là dạng của`, gray: true })));
+            top.push(C(it, { top: true, tag: 'Đúng từ bạn tra' }));
+            if (it.formOf !== null) top.push(C(items[it.formOf], { top: true, tag: `Nguyên thể của «${it.lemma}»`, gray: true }));
+            if (it.see) { const s = lemmaIdx.get(norm(it.see)); if (s !== undefined) top.push(C(items[s], { top: true, tag: 'Xem mục chính', gray: true })); }
+            formHits.slice(0, 2).forEach((i) => top.push(C(items[i], { top: true, tag: `«${it.lemma}» cũng là dạng của`, gray: true })));
         } else if (LANG === 'zh' && !formHits.length && q.length > 1) {
             // Cụm chữ Hán không có sẵn: tách thành các từ có trong từ điển (khớp dài nhất)
             const segs = segmentZh(q);
             top.push(queryCardHtml(raw.trim(), q, [], segs));
-            segs.filter((x) => x.i !== undefined).slice(0, 3).forEach((x) => { top.push(cardHtml(items[x.i], { top: true, tag: `Thành phần của «${raw.trim()}»`, gray: true })); formHits.push(x.i); });
+            segs.filter((x) => x.i !== undefined).slice(0, 3).forEach((x) => { top.push(C(items[x.i], { top: true, tag: `Thành phần của «${raw.trim()}»`, gray: true })); formHits.push(x.i); });
         } else {
             top.push(queryCardHtml(raw.trim(), q, formHits));
-            formHits.slice(0, 3).forEach((i) => top.push(cardHtml(items[i], { top: true, tag: LANG === 'zh' ? `Giản thể của «${raw.trim()}»` : `Nguyên thể của «${raw.trim()}»`, gray: true })));
+            formHits.slice(0, 3).forEach((i) => top.push(C(items[i], { top: true, tag: LANG === 'zh' ? `Giản thể của «${raw.trim()}»` : `Nguyên thể của «${raw.trim()}»`, gray: true })));
         }
         const pinned = new Set([exact, ...formHits].filter((x) => x !== undefined));
         // tra phồn thể: liệt kê từ liên quan theo dạng giản thể
@@ -759,6 +849,7 @@ function runSearch(raw, opts = {}) {
             else if (q.length >= 2 && mp[it.i].includes(q) && (LANG === 'zh' || wholeWordIn(mp[it.i], q))) inMeaning.push(it);
         }
         list = prefix.concat(contains, inMeaning);
+        if (!allLoaded() && q.length >= 2) partialNote = 'examples';
         // Không có gì liên quan: gợi ý từ gần giống (cùng phần đầu dài nhất)
         if (LANG !== 'zh' && exact === undefined && !formHits.length && !prefix.length && q.length >= 5) {
             for (let k = q.length - 1; k >= 4; k--) {
@@ -784,7 +875,7 @@ function runSearch(raw, opts = {}) {
             const r = searchPinyin(raw.trim());
             if (r) {
                 $('hintBar').innerHTML = hints;
-                finishSearch(r.top, r.list, r.title, opts);
+                finishSearch(r.top, r.list, r.title, opts, raw);
                 return;
             }
         }
@@ -797,6 +888,7 @@ function runSearch(raw, opts = {}) {
             hvHits.sort((a, b) => (a.lemma.length - b.lemma.length) * (q.includes(' ') ? 0 : 1) || a.rank - b.rank);
         }
         const hvSet = new Set(hvHits.map((x) => x.i));
+        if (!allLoaded()) partialNote = 'meaning';
         const best = [], strong = [], medium = [], weak = [];
         for (const it of items) {
             const t = mp[it.i];
@@ -811,7 +903,7 @@ function runSearch(raw, opts = {}) {
         }
         list = best.concat(strong, medium, weak);
         if (hvHits.length) {
-            top.push(cardHtml(hvHits[0], { top: true, tag: `Âm Hán Việt «${raw.trim()}»` }));
+            top.push(C(hvHits[0], { top: true, tag: `Âm Hán Việt «${raw.trim()}»` }));
             top.push(viQueryCardHtml(raw.trim(), list.length));
             list = hvHits.slice(1).concat(list);
             title = `${hvHits.length} chữ/từ có âm Hán Việt «${raw.trim()}» xếp trước, sau đó ${(list.length - hvHits.length + 1).toLocaleString('vi-VN')} từ có nghĩa chứa «${raw.trim()}»`;
@@ -821,17 +913,44 @@ function runSearch(raw, opts = {}) {
         }
     }
 
+    // Tra theo nghĩa khi chưa tải đủ phần nghĩa: hiện kết quả đang có, tải nốt ở nền rồi tự cập nhật
+    if (partialNote === 'meaning') {
+        hints += `<div class="alert alert-warning py-2 mb-2" id="loadAllHint">⏳ Đang tải dữ liệu nghĩa để tra đầy đủ… <b id="loadAllPct">${allProgress}%</b> — kết quả bên dưới sẽ tự cập nhật khi xong.</div>`;
+        startLoadAllFor(raw);
+    } else if (partialNote === 'examples') {
+        title += title ? ' ' : '';
+        hints += `<div class="small text-muted mb-2">Phần «xuất hiện trong ví dụ» mới tìm trong các từ đã tải. <a href="#" onclick="startLoadAllFor(searchInput.value);return false;">Tìm trong toàn bộ từ điển</a></div>`;
+    }
     $('hintBar').innerHTML = hints;
-    finishSearch(top, list, title, opts);
+    finishSearch(top, list, title, opts, raw);
 }
 
-function finishSearch(top, list, title, opts) {
-    $('topCards').className = top.length > 1 ? 'two' : '';
-    $('topCards').innerHTML = top.join('');
+const C = (item, opts) => ({ item, opts });
+let searchToken = 0;
+function finishSearch(top, list, title, opts, raw) {
+    const token = ++searchToken;
     $('listTitle').textContent = title;
     resetList(list);
-    fillMachineTranslations();
     if (!opts.keepScroll) window.scrollTo(0, 0);
+    const draw = () => {
+        if (token !== searchToken) return;
+        $('topCards').className = top.length > 1 ? 'two' : '';
+        $('topCards').innerHTML = top.map((d) => typeof d === 'string' ? d : cardHtml(d.item, d.opts)).join('');
+        fillMachineTranslations();
+    };
+    const need = top.filter((d) => typeof d !== 'string').map((d) => d.item);
+    if (need.every((it) => it.meaning !== undefined)) draw();
+    else {
+        $('topCards').innerHTML = '<div class="text-muted small py-3">Đang tải nghĩa…</div>';
+        ensureItems(need).then(draw, () => { draw(); toast('Không tải được dữ liệu — kiểm tra mạng'); });
+    }
+}
+
+// Tải toàn bộ phần nghĩa rồi chạy lại đúng câu tra đang hiện
+function startLoadAllFor(raw) {
+    const wanted = norm(raw);
+    loadAllShards((p) => { const el = $('loadAllPct'); if (el) el.textContent = p + '%'; })
+        .then(() => { if (norm(searchInput.value) === wanted && lastQuery === wanted) runSearch(searchInput.value, { keepScroll: true }); });
 }
 
 // Tách cụm chữ Hán thành các từ có trong danh sách (khớp dài nhất từ trái sang)
@@ -871,8 +990,8 @@ function searchPinyin(raw) {
     }
     const top = [];
     const first = exact.length ? exact.shift() : prefix.shift();
-    top.push(cardHtml(first, { top: true, tag: `Pinyin «${qk}»` }));
-    if (exact.length) top.push(cardHtml(exact.shift(), { top: true, tag: `Cũng đọc «${qk}»`, gray: true }));
+    top.push(C(first, { top: true, tag: `Pinyin «${qk}»` }));
+    if (exact.length) top.push(C(exact.shift(), { top: true, tag: `Cũng đọc «${qk}»`, gray: true }));
     const list = exact.concat(prefix);
     return { top, list, title: `${list.length.toLocaleString('vi-VN')} từ khác có pinyin «${qk}» hoặc bắt đầu bằng «${qk}» (theo độ thông dụng). Muốn tra nghĩa tiếng Việt hãy gõ có dấu.` };
 }
@@ -884,13 +1003,93 @@ function lookup(word) {
 }
 
 function showHome() {
+    browseMode = true;
     $('topCards').innerHTML = '';
     $('listTitle').textContent = '';
-    $('hintBar').innerHTML = searchHistory.length
+    $('hintBar').innerHTML = resumeBannerHtml() + (searchHistory.length
         ? `<div class="mb-1 small text-muted">🕘 Tra gần đây <a href="#" class="ms-2" onclick="clearHistory();return false;">xoá</a></div>` +
           searchHistory.map((h) => `<span class="hist-chip" onclick="lookup(${jsArg(h)})">${esc(h)}</span>`).join('')
-        : '';
+        : '');
     resetList(items);
+}
+
+// =====================================================================
+//  NHỚ CHỖ ĐANG HỌC (mỗi thứ tiếng một chỗ)
+// =====================================================================
+let browseMode = false;                         // đang lướt danh sách 50k (không phải kết quả tra / từ đã lưu)
+let progress = store.get(KEY('progress50k'), null);   // {last, max, lemma, t}
+function saveProgress(rank) {
+    if (!rank || rank < 1) return;
+    const it = items[rank - 1];
+    const prev = progress || { max: 0 };
+    if (prev.last === rank) return;
+    progress = { last: rank, max: Math.max(prev.max || 0, rank), lemma: it ? it.lemma : '', t: Date.now() };
+    store.set(KEY('progress50k'), progress);
+    updateResumeBtn();
+}
+function updateResumeBtn() {
+    const show = progress && progress.last > 1;
+    $('btnResume').style.display = show ? 'inline-block' : 'none';
+    if (show) {
+        $('resumeRank').textContent = '#' + progress.last.toLocaleString('vi-VN');
+        $('btnResume').title = `Học tiếp từ từ thứ ${progress.last} «${progress.lemma}»`;
+    }
+}
+function resumeBannerHtml() {
+    if (!progress || progress.last <= 1) return '';
+    const total = items.length || 50000;
+    const d = new Date(progress.t);
+    const when = isNaN(d) ? '' : ` (${d.toLocaleDateString('vi-VN')})`;
+    const pct = Math.round(progress.max / total * 1000) / 10;
+    const further = progress.max > progress.last + 10
+        ? ` · xa nhất đã tới <a href="#" onclick="resumeProgress(${progress.max});return false;">#${progress.max.toLocaleString('vi-VN')}</a>` : '';
+    return `<div class="alert alert-info py-2 mb-2 resume-bar" id="resumeBar">
+        <span>📍 Lần trước bạn học đến từ <b>#${progress.last.toLocaleString('vi-VN')}</b> «${esc(progress.lemma)}»${when}${further}</span>
+        <button class="btn btn-sm btn-primary" onclick="resumeProgress()">▶ Học tiếp</button>
+        <button class="btn btn-sm btn-outline-secondary" onclick="resetProgress()">Bắt đầu lại từ đầu</button>
+        <div class="progress" title="Đã đi qua ${progress.max.toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')} từ"><div class="progress-bar" style="width:${Math.max(0.5, pct)}%"></div></div>
+        <span class="small text-muted">${pct}% danh sách</span>
+    </div>`;
+}
+function resumeProgress(rank) {
+    const r = rank || (progress && progress.last) || 1;
+    $('rankInput').value = r;
+    jumpToRank();
+}
+function resetProgress() {
+    progress = null;
+    store.set(KEY('progress50k'), null);
+    updateResumeBtn();
+    const bar = $('resumeBar'); if (bar) bar.remove();
+    showHome();
+    window.scrollTo(0, 0);
+    toast('Đã xoá chỗ đánh dấu, học lại từ đầu');
+}
+// Thẻ đang ở mép trên màn hình (ngay dưới thanh công cụ) = chỗ đang đọc
+function topVisibleRank() {
+    const header = document.querySelector('.sticky-header');
+    const y = (header ? header.getBoundingClientRect().bottom : 0) + 40;
+    const list = $('wordList').getBoundingClientRect();
+    if (list.bottom < y || list.top > window.innerHeight) return 0;
+    for (const fx of [0.15, 0.35, 0.5, 0.65, 0.85]) {
+        const x = list.left + list.width * fx;
+        for (const dy of [0, 60, 140]) {
+            const el = document.elementFromPoint(x, y + dy);
+            const card = el && el.closest && el.closest('#wordList .word-card[data-rank]');
+            if (card) return +card.dataset.rank;
+        }
+    }
+    return 0;
+}
+let progressTimer = null;
+function trackProgressSoon() {
+    if (!browseMode || progressTimer) return;
+    progressTimer = setTimeout(() => {
+        progressTimer = null;
+        if (!browseMode || document.hidden) return;
+        const r = topVisibleRank();
+        if (r) saveProgress(r);
+    }, 700);
 }
 
 // =====================================================================
@@ -918,6 +1117,7 @@ function updateSavedCount() { $('savedCount').textContent = favorites.length; }
 function updateSavedBtn() { $('btnSaved').classList.toggle('active', savedView); }
 function toggleSavedView(force) {
     savedView = force === true ? true : !savedView;
+    browseMode = !savedView;
     updateSavedBtn();
     if (!savedView) { syncUrl({}); searchInput.value = ''; lastQuery = ''; $('clearSearch').style.display = 'none'; showHome(); return; }
     searchInput.value = ''; lastQuery = ''; $('clearSearch').style.display = 'none';
@@ -938,7 +1138,7 @@ function syncUrl(params, hash = '') {
     window.history.replaceState(null, '', u);
 }
 function randomWord() {
-    const pool = items.filter((x) => x.meaning && x.rank <= 20000);
+    const pool = items.filter((x) => x.hasM && x.rank <= 20000);
     lookup(pool[Math.floor(Math.random() * pool.length)].lemma);
 }
 
@@ -994,7 +1194,7 @@ function cardHtml(item, opts = {}) {
         if (bits.length) subHead = `<div class="small text-muted mb-1">${bits.join(' · ')}</div>`;
     }
     return `
-        <div id="${uid}" class="word-card ${hasMeaning ? '' : 'no-meaning'} ${opts.top ? 'top-card' : ''}" data-lemma="${esc(item.lemma)}">
+        <div id="${uid}" class="word-card ${hasMeaning ? '' : 'no-meaning'} ${opts.top ? 'top-card' : ''}" data-lemma="${esc(item.lemma)}"${opts.top ? '' : ` data-rank="${item.rank}"`}>
             <div class="p-3">
                 ${opts.tag ? `<div class="match-tag ${opts.gray ? 'gray' : ''}">${esc(opts.tag)}</div>` : ''}
                 <span class="rank-badge" title="Thứ hạng tần suất · ${item.ipm} lần/1 triệu từ">#${item.rank}</span>
@@ -1096,28 +1296,50 @@ async function fillMachineTranslations() {
     }
 }
 
-function resetList(list) {
+let listToken = 0, rendering = null;
+function resetList(list, startAt = 0) {
+    listToken++; rendering = null;
     currentData = list;
-    renderedCount = 0;
+    renderedCount = startAt;
     $('wordList').innerHTML = '';
-    renderNextBatch();
+    return renderNextBatch();
 }
 
-function renderNextBatch() {
-    const container = $('wordList');
-    const batch = currentData.slice(renderedCount, renderedCount + BATCH_SIZE);
-    container.insertAdjacentHTML('beforeend', batch.map((it) => cardHtml(it)).join(''));
-    renderedCount += batch.length;
+// Còn gần cuối trang sau khi vẽ xong → vẽ tiếp (trình duyệt không báo lại nếu nút "tải thêm" vẫn trong tầm nhìn)
+function autoLoadIfNear() {
     const btn = $('loadMoreBtn');
-    btn.style.display = renderedCount >= currentData.length ? 'none' : 'inline-block';
-    btn.innerText = `Tải thêm (${renderedCount.toLocaleString('vi-VN')}/${currentData.length.toLocaleString('vi-VN')})`;
+    if (isPlayingAll || rendering || renderedCount >= currentData.length || btn.style.display === 'none') return;
+    if (btn.getBoundingClientRect().top < window.innerHeight + 600) renderNextBatch();
+}
+// Vẽ thêm một loạt thẻ: tải phần nghĩa của đúng loạt đó trước (thường đã có sẵn)
+function renderNextBatch() {
+    if (rendering) return rendering;
+    const token = listToken, start = renderedCount;
+    const batch = currentData.slice(start, start + BATCH_SIZE);
+    const btn = $('loadMoreBtn');
+    const paint = () => {
+        if (token !== listToken) return;
+        $('wordList').insertAdjacentHTML('beforeend', batch.map((it) => cardHtml(it)).join(''));
+        renderedCount = start + batch.length;
+        btn.disabled = false;
+        btn.style.display = renderedCount >= currentData.length ? 'none' : 'inline-block';
+        btn.innerText = `Tải thêm (${renderedCount.toLocaleString('vi-VN')}/${currentData.length.toLocaleString('vi-VN')})`;
+        requestAnimationFrame(autoLoadIfNear);
+    };
+    if (batch.every((it) => it.meaning !== undefined)) { paint(); return Promise.resolve(); }
+    btn.style.display = 'inline-block'; btn.disabled = true; btn.innerText = 'Đang tải…';
+    const p = ensureItems(batch)
+        .catch(() => { toast('Không tải được dữ liệu — kiểm tra mạng'); })
+        .then(() => { if (rendering === p) rendering = null; paint(); });
+    rendering = p;
+    return p;
 }
 
 // =====================================================================
-//  KIỂU XEM: lưới ngang / danh sách / gọn
+//  KIỂU XEM: lưới ngang / cột kiểu báo / danh sách / gọn
 // =====================================================================
 function setView(v) {
-    if (!['grid', 'list', 'compact'].includes(v)) v = 'grid';
+    if (!['grid', 'columns', 'list', 'compact'].includes(v)) v = 'grid';
     $('wordList').className = 'view-' + v;
     document.querySelectorAll('.view-btns .btn').forEach((b) => {
         const on = b.dataset.view === v;
@@ -1184,7 +1406,7 @@ $('loadMoreBtn').addEventListener('click', renderNextBatch);
 // Tự tải thêm khi cuộn tới cuối
 if ('IntersectionObserver' in window) {
     new IntersectionObserver((ents) => {
-        if (ents[0].isIntersecting && renderedCount < currentData.length && !isPlayingAll) renderNextBatch();
+        if (ents[0].isIntersecting && renderedCount < currentData.length && !isPlayingAll && !rendering) renderNextBatch();
     }, { rootMargin: '600px' }).observe($('loadMoreBtn'));
 }
 
@@ -1195,10 +1417,9 @@ window.jumpToRank = function () {
     searchInput.value = ''; lastQuery = ''; $('clearSearch').style.display = 'none';
     $('topCards').innerHTML = ''; $('hintBar').innerHTML = '';
     $('listTitle').textContent = `Từ thứ ${r} trở đi`;
-    currentData = items;
-    $('wordList').innerHTML = '';
-    renderedCount = Math.min(r - 1, items.length - 1);
-    renderNextBatch();
+    browseMode = true;
+    resetList(items, Math.min(r - 1, items.length - 1));
+    saveProgress(Math.min(r, items.length));
     syncUrl({ r });
     window.scrollTo(0, 0);
 };
@@ -1213,6 +1434,8 @@ window.addEventListener('scroll', () => {
     $('btnScrollTop').style.display = y > 300 ? 'block' : 'none';
     $('btnScrollBottom').style.display = (h + y < d - 100) ? 'block' : 'none';
     hideSelectionBar();
+    trackProgressSoon();
+    autoLoadIfNear();
 }, { passive: true });
 
 // =====================================================================
@@ -1320,43 +1543,81 @@ async function installApp() {
 function dismissInstall() { store.set('installDismissed', true); $('installBanner').style.setProperty('display', 'none', 'important'); }
 
 async function setupOffline() {
+    $('offlineAuto').checked = !!store.get('offlineAuto', false);
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') { refreshOfflineStatus(); return; }
     try {
         await navigator.serviceWorker.register('sw.js');
         await navigator.serviceWorker.ready;
-        await saveOffline(false);
+        // mặc định chỉ lưu phần nhỏ (danh sách từ…); phần nghĩa đã xem tự được lưu khi tải
+        await saveOffline(store.get('offlineAuto', false) ? 'auto' : 'light');
     } catch (e) { console.warn('SW:', e); }
     refreshOfflineStatus();
 }
-async function saveOffline(force) {
-    if (!('caches' in window)) { toast('Trình duyệt này không hỗ trợ lưu offline'); return; }
+function toggleOfflineAuto(on) {
+    store.set('offlineAuto', on);
+    if (on) saveOffline('auto');
+}
+async function offlineUrls(lg, withShards) {
+    const urls = [indexUrl(lg), ...Object.values(lg.files).map(fileUrl)];
+    if (!withShards) return urls;
+    let idx = null;
+    if (lg === L && shardStarts.length) idx = { shards: shardStarts };
+    else {
+        const r = await fetch(indexUrl(lg));
+        if (r.ok) idx = await r.json();
+    }
+    if (idx) idx.shards.forEach((_, k) => urls.push(shardUrl(lg, k)));
+    return urls;
+}
+let savingOffline = false;
+// mode: 'light' = phần nhỏ của thứ tiếng đang dùng; 'auto' = toàn bộ thứ tiếng đang dùng; 'all' = toàn bộ cả 3 thứ tiếng
+async function saveOffline(mode) {
+    if (!('caches' in window)) { if (mode === 'all') toast('Trình duyệt này không hỗ trợ lưu offline'); return; }
+    if (savingOffline && mode !== 'light') { toast('Đang lưu, chờ chút…'); return; }
+    if (mode !== 'light') savingOffline = true;
     try {
         const cache = await caches.open(CACHE_NAME);
-        const langs = force ? Object.values(LANGS) : [L];
+        const langs = mode === 'all' ? Object.values(LANGS) : [L];
         const urls = ['./', 'index.html'];
-        for (const lg of langs) for (const f of Object.values(lg.files)) urls.push(fileUrl(f));
+        for (const lg of langs) urls.push(...await offlineUrls(lg, mode !== 'light'));
+        let done = 0;
         for (const u of urls) {
-            if (force || !(await cache.match(u))) {
-                const res = await fetch(u, { cache: force ? 'reload' : 'default' });
-                if (res.ok) await cache.put(u, res);
+            if (!(await cache.match(u))) {
+                try { const res = await fetch(u); if (res.ok) await cache.put(u, res); } catch (e) {}
+            }
+            done++;
+            if (mode !== 'light' && (done % 3 === 0 || done === urls.length)) {
+                $('offlineStatus').innerHTML = `⬇️ Đang lưu để dùng offline… ${Math.round(done / urls.length * 100)}% (${done}/${urls.length} phần)`;
             }
         }
-        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-        if (force) toast('Đã lưu dữ liệu để dùng offline ✓');
+        if (mode !== 'light' && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        if (mode === 'all') toast('Đã lưu cả 3 thứ tiếng để dùng offline ✓');
     } catch (e) {
-        if (force) toast('Chưa lưu được: ' + e.message);
+        if (mode === 'all') toast('Chưa lưu được: ' + e.message);
+    } finally {
+        if (mode !== 'light') savingOffline = false;
     }
     refreshOfflineStatus();
 }
 async function refreshOfflineStatus() {
-    let ok = false;
-    try { if ('caches' in window) ok = !!(await caches.match(fileUrl(FILES.data))); } catch (e) {}
-    $('offlineBadge').style.display = ok ? 'inline-block' : 'none';
+    let total = shardStarts.length, have = 0;
+    try {
+        if ('caches' in window && total) {
+            const cache = await caches.open(CACHE_NAME);
+            const hits = await Promise.all(shardStarts.map((_, k) => cache.match(shardUrl(L, k))));
+            have = hits.filter(Boolean).length;
+        }
+    } catch (e) {}
+    const full = total > 0 && have === total;
+    $('offlineBadge').style.display = full ? 'inline-block' : 'none';
     let size = '';
-    try { if (navigator.storage && navigator.storage.estimate) { const est = await navigator.storage.estimate(); size = ` (đang dùng ~${(est.usage / 1e6).toFixed(0)} MB bộ nhớ)`; } } catch (e) {}
-    $('offlineStatus').innerHTML = ok
-        ? `✅ Bản tiếng ${L.name} đã được lưu trên máy — tra từ được cả khi không có mạng${size}.`
-        : `⏳ Chưa lưu offline bản tiếng ${L.name}. Bấm nút bên dưới (tải một lần).`;
+    try { if (navigator.storage && navigator.storage.estimate) { const est = await navigator.storage.estimate(); size = ` Đang dùng ~${(est.usage / 1e6).toFixed(0)} MB bộ nhớ.`; } } catch (e) {}
+    if (!savingOffline) {
+        $('offlineStatus').innerHTML = full
+            ? `✅ Bản tiếng ${L.name} đã lưu đủ trên máy — tra được cả khi không có mạng.${size}`
+            : `Bình thường web chỉ tải phần cần xem nên mở rất nhanh. Bản tiếng ${L.name} đã lưu ${have}/${total} phần nghĩa (những từ đã xem).${size}
+               Muốn tra mọi từ khi không có mạng thì bấm nút bên dưới.`;
+    }
     let help = '';
     if (isStandalone()) help = 'Bạn đang dùng bản app đã cài.';
     else if (isIOS()) help = 'iPhone/iPad: mở bằng Safari → nút Chia sẻ (□↑) → <b>Thêm vào MH chính</b>.';
@@ -1427,8 +1688,8 @@ function playNextCardRecursive() {
     let allCards = document.querySelectorAll('.word-card');
     if (currentCardIndex >= allCards.length) {
         if (renderedCount < currentData.length) {
-            renderNextBatch();                 // vẽ thêm (đồng bộ) rồi đọc tiếp ngay, không chờ hẹn giờ
-            allCards = document.querySelectorAll('.word-card');
+            renderNextBatch().then(() => { if (isPlayingAll && playMode === 'all') playNextCardRecursive(); });
+            return;
         } else {
             stopPlayAll();
             toast('Đã đọc hết!');
@@ -1441,6 +1702,7 @@ function playNextCardRecursive() {
     card.classList.add('reading-active');
     if (!document.hidden) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const data = getDataFromCard(card);
+    if (browseMode && card.dataset.rank) saveProgress(+card.dataset.rank);
     updateMediaSession(data.lemma);
     speak(data.fullText, data.lemma, data.stem, () => {
         currentCardIndex++;

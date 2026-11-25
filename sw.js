@@ -1,6 +1,6 @@
 // Service worker: cho phép cài app và tra từ khi không có mạng.
 // Khi cập nhật dữ liệu: tăng CACHE (và DATA_VERSION trong index.html).
-const CACHE = '50k-ru-v4';
+const CACHE = '50k-ru-v5';
 const SHELL = [
   './',
   './index.html',
