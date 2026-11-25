@@ -42,11 +42,31 @@
         .kbd-hint { font-size: .7rem; color: #999; }
         .tool-btn { white-space: nowrap; }
 
-        /* --- BỐ CỤC MASONRY --- */
-        .masonry-container { column-count: 1; column-gap: 15px; }
-        @media (min-width: 576px) { .masonry-container { column-count: 2; } }
-        @media (min-width: 992px) { .masonry-container { column-count: 3; } }
-        @media (min-width: 1200px) { .masonry-container { column-count: 4; } }
+        /* --- BỐ CỤC: xếp theo HÀNG (trái → phải, rồi xuống hàng) để đọc liền mạch --- */
+        #wordList.view-grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+        #wordList.view-grid .word-card { margin-bottom: 0; }
+        /* Danh sách 1 cột */
+        #wordList.view-list { max-width: 920px; margin: 0 auto; }
+        #wordList.view-list .word-card .meaning-collapsed { max-height: 220px; }
+        /* Gọn: mỗi từ một dòng ngắn, bấm vào để mở */
+        #wordList.view-compact { max-width: 1100px; margin: 0 auto; }
+        #wordList.view-compact .word-card { margin-bottom: 6px; cursor: pointer; }
+        #wordList.view-compact .word-card > .p-3 { padding: .45rem .9rem !important; }
+        #wordList.view-compact .lemma { font-size: 1.15rem; }
+        #wordList.view-compact .word-card:not(.expanded) .meaning-wrapper { max-height: 2.9em; overflow: hidden; margin-bottom: 0 !important;
+            mask-image: linear-gradient(180deg, #000 55%, transparent); -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); }
+        #wordList.view-compact .word-card:not(.expanded) .example,
+        #wordList.view-compact .word-card:not(.expanded) .idiom,
+        #wordList.view-compact .word-card:not(.expanded) .idiom-mean,
+        #wordList.view-compact .word-card:not(.expanded) .zh-def,
+        #wordList.view-compact .word-card:not(.expanded) .meta,
+        #wordList.view-compact .word-card:not(.expanded) .d-flex.border-top,
+        #wordList.view-compact .word-card:not(.expanded) .ext-links,
+        #wordList.view-compact .word-card:not(.expanded) .toggle-btn { display: none !important; }
+        #wordList.view-compact .word-card:not(.expanded) .meaning-wrapper br { display: none; }
+        #wordList.view-compact .word-card.expanded .meaning-wrapper { max-height: none; mask-image: none; -webkit-mask-image: none; }
+        #wordList.view-compact .word-card.expanded .toggle-btn { display: none !important; }
+        .view-btns .btn { min-width: 38px; }
 
         /* --- THẺ ĐANG TRA (luôn ở đầu) --- */
         #topCards { display: grid; gap: 15px; grid-template-columns: 1fr; margin-bottom: 15px; align-items: start; }
@@ -187,6 +207,11 @@
                 <div class="kbd-hint d-none d-md-block mt-1">Phím <b>/</b> để tìm · <b>Esc</b> để xoá · nháy đúp vào từ bất kỳ trong thẻ để tra</div>
             </div>
             <div class="col-12 col-md-5 col-lg-4 d-flex gap-1 justify-content-md-end">
+                <div class="btn-group view-btns" role="group" aria-label="Kiểu xem">
+                    <button class="btn btn-outline-secondary" data-view="grid" onclick="setView('grid')" title="Lưới ngang: đọc từ trái sang phải">▦</button>
+                    <button class="btn btn-outline-secondary" data-view="list" onclick="setView('list')" title="Danh sách 1 cột">☰</button>
+                    <button class="btn btn-outline-secondary" data-view="compact" onclick="setView('compact')" title="Gọn: mỗi từ một dòng, bấm để mở">≡</button>
+                </div>
                 <button id="btnSaved" class="btn btn-outline-warning tool-btn" onclick="toggleSavedView()" title="Từ đã lưu">★ <span id="savedCount">0</span></button>
                 <button class="btn btn-outline-secondary tool-btn" onclick="randomWord()" title="Từ ngẫu nhiên">🎲</button>
                 <button id="btnPlayAll" class="btn btn-outline-success" onclick="togglePlayAll()" title="Đọc toàn bộ trang">▶</button>
@@ -209,7 +234,7 @@
     <div id="hintBar" class="hint-bar mb-2"></div>
     <div id="topCards"></div>
     <div id="listTitle" class="text-muted small mb-2"></div>
-    <div id="wordList" class="masonry-container"></div>
+    <div id="wordList" class="view-grid"></div>
 
     <div class="text-center py-4">
         <div id="loadingBox">
@@ -319,12 +344,23 @@
                 <h6 class="fw-bold">🎧 Giọng đọc</h6>
                 <div class="mb-3">
                     <label class="form-label" id="targetVoiceLabel">🇷🇺 Giọng Tiếng Nga</label>
-                    <select id="ruVoiceSelect" class="form-select" onchange="saveVoiceSettings()"><option value="">-- Mặc định --</option></select>
+                    <div class="input-group">
+                        <select id="ruVoiceSelect" class="form-select" onchange="saveVoiceSettings()"><option value="">-- Mặc định --</option></select>
+                        <button class="btn btn-outline-secondary" type="button" onclick="testVoice('target')">🔊 Thử</button>
+                    </div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">🇻🇳 Giọng Tiếng Việt</label>
-                    <select id="viVoiceSelect" class="form-select" onchange="saveVoiceSettings()"><option value="">-- Mặc định --</option></select>
+                    <div class="input-group">
+                        <select id="viVoiceSelect" class="form-select" onchange="saveVoiceSettings()"><option value="">-- Mặc định --</option></select>
+                        <button class="btn btn-outline-secondary" type="button" onclick="testVoice('vi')">🔊 Thử</button>
+                    </div>
                 </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="showAllVoices" onchange="populateVoiceList()">
+                    <label class="form-check-label small" for="showAllVoices">Hiện mọi giọng trình duyệt thấy (kể cả giọng ghi nhãn ngôn ngữ khác)</label>
+                </div>
+                <div class="small text-muted mb-3" id="voiceHelp"></div>
                 <div class="mb-3">
                     <label class="form-label">Tốc độ đọc: <span id="rateValue">1.0</span>x</label>
                     <input type="range" class="form-range" min="0.5" max="1.5" step="0.1" id="rateRange" value="1.0" oninput="saveVoiceSettings()">
@@ -1077,6 +1113,28 @@ function renderNextBatch() {
     btn.innerText = `Tải thêm (${renderedCount.toLocaleString('vi-VN')}/${currentData.length.toLocaleString('vi-VN')})`;
 }
 
+// =====================================================================
+//  KIỂU XEM: lưới ngang / danh sách / gọn
+// =====================================================================
+function setView(v) {
+    if (!['grid', 'list', 'compact'].includes(v)) v = 'grid';
+    $('wordList').className = 'view-' + v;
+    document.querySelectorAll('.view-btns .btn').forEach((b) => {
+        const on = b.dataset.view === v;
+        b.classList.toggle('btn-secondary', on);
+        b.classList.toggle('btn-outline-secondary', !on);
+    });
+    store.set('view50k', v);
+}
+setView(store.get('view50k', 'grid'));
+// Kiểu "gọn": bấm vào thẻ để mở/đóng (trừ khi bấm vào nút, link)
+$('wordList').addEventListener('click', (e) => {
+    if (!$('wordList').classList.contains('view-compact')) return;
+    if (e.target.closest('a, button, .lemma, .lemma-link') || window.getSelection().toString()) return;
+    const card = e.target.closest('.word-card');
+    if (card) card.classList.toggle('expanded');
+});
+
 window.toggleCard = function (id) {
     const content = $(`content-${id}`), btn = $(`btn-${id}`);
     if (content.classList.contains('meaning-collapsed')) {
@@ -1179,22 +1237,45 @@ let speechRate = parseFloat(store.get('speechRate2', 1)) || 1.0;
 $('rateRange').value = speechRate;
 $('rateValue').innerText = speechRate;
 
+const normLang = (l) => String(l || '').replace('_', '-').toLowerCase();
+let voiceTries = 0;
 function populateVoiceList() {
     if (!window.speechSynthesis) return;
     availableVoices = speechSynthesis.getVoices();
+    // Android thường nạp danh sách giọng chậm: thử lại vài lần
+    if (!availableVoices.length && voiceTries++ < 15) { setTimeout(populateVoiceList, 400); }
+    const showAll = $('showAllVoices') && $('showAllVoices').checked;
     const ruSelect = $('ruVoiceSelect'), viSelect = $('viVoiceSelect');
-    ruSelect.innerHTML = '<option value="">-- Mặc định (Hệ thống) --</option>';
-    viSelect.innerHTML = '<option value="">-- Mặc định (Hệ thống) --</option>';
+    ruSelect.innerHTML = '<option value="">-- Mặc định (giọng mặc định của máy) --</option>';
+    viSelect.innerHTML = '<option value="">-- Mặc định (giọng mặc định của máy) --</option>';
+    const targetPrefixes = LANG === 'zh' ? ['zh', 'cmn', 'yue'] : [L.code];
+    let nT = 0, nV = 0;
     availableVoices.forEach((voice) => {
-        const option = document.createElement('option');
-        option.textContent = `${voice.name} (${voice.lang})`;
-        option.value = voice.voiceURI;
-        if (voice.lang.toLowerCase().startsWith(L.code)) { ruSelect.appendChild(option); if (voice.voiceURI === selectedRuVoiceURI) option.selected = true; }
-        else if (voice.lang.includes('vi')) { viSelect.appendChild(option); if (voice.voiceURI === selectedViVoiceURI) option.selected = true; }
+        const lang = normLang(voice.lang);
+        const isT = targetPrefixes.some((p) => lang.startsWith(p));
+        const isV = lang.startsWith('vi');
+        const label = `${voice.name} (${voice.lang || '?'})${voice.localService ? ' · trên máy' : ' · cần mạng'}`;
+        const add = (sel, selected) => { const o = document.createElement('option'); o.textContent = label; o.value = voice.voiceURI; if (voice.voiceURI === selected) o.selected = true; sel.appendChild(o); };
+        if (isT || showAll) { add(ruSelect, selectedRuVoiceURI); nT += isT ? 1 : 0; }
+        if (isV || showAll) { add(viSelect, selectedViVoiceURI); nV += isV ? 1 : 0; }
     });
+    const android = /android/i.test(navigator.userAgent);
+    $('voiceHelp').innerHTML =
+        `Trình duyệt đang thấy ${availableVoices.length} giọng (${nT} giọng tiếng ${L.name}, ${nV} giọng tiếng Việt).` +
+        (android ? `<br>📱 <b>Android/Samsung:</b> trình duyệt chỉ thấy giọng của <b>bộ đọc mặc định</b> trong máy. Muốn dùng giọng Samsung:
+            mở <b>Cài đặt → Quản lý chung → Chuyển văn bản thành giọng nói</b> (tên có thể hơi khác tuỳ đời máy) →
+            <b>Công cụ ưu tiên: Samsung TTS</b>, tải gói giọng tiếng ${L.name} và tiếng Việt nếu máy hỏi, rồi đóng hẳn app này mở lại.
+            Sau đó để <b>Mặc định</b> là máy dùng giọng Samsung.` : '');
 }
+window.testVoice = function (which) {
+    stopPlayAll();
+    const sample = { ru: 'Здравствуйте! Это проверка голоса.', en: 'Hello! This is a voice test.', zh: '你好！这是语音测试。' }[LANG];
+    const segs = which === 'vi' ? [{ text: 'Xin chào! Đây là giọng đọc tiếng Việt.', lang: 'vi-VN' }] : [{ text: sample, lang: L.tts }];
+    speechSynthesis.cancel();
+    speakSegments(segs, 0, null);
+};
 if (window.speechSynthesis) {
-    if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = populateVoiceList;
+    if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.addEventListener('voiceschanged', populateVoiceList);
     populateVoiceList();
 }
 window.saveVoiceSettings = function () {
@@ -1291,6 +1372,7 @@ window.addEventListener('offline', () => toast('Mất mạng — vẫn tra đư�
 let isPlayingAll = false;
 let currentCardIndex = -1;
 window.currentUtterance = null;
+let lastSpeechActivity = 0;
 
 function speakSegments(segments, index = 0, onComplete = null) {
     if (!isPlayingAll && onComplete) return;
@@ -1300,12 +1382,14 @@ function speakSegments(segments, index = 0, onComplete = null) {
     const u = new SpeechSynthesisUtterance(segment.text);
     u.lang = segment.lang;
     let targetVoice = null;
+    if (!availableVoices.length && window.speechSynthesis) availableVoices = speechSynthesis.getVoices();
     if (u.lang === L.tts && selectedRuVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedRuVoiceURI);
     else if (u.lang === 'vi-VN' && selectedViVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedViVoiceURI);
     if (targetVoice) u.voice = targetVoice;
     u.rate = (u.lang === 'vi-VN') ? speechRate * 0.9 : speechRate;
     window.currentUtterance = u;   // giữ tham chiếu để Chrome không ngắt giữa chừng
-    u.onend = () => speakSegments(segments, index + 1, onComplete);
+    u.onend = () => { lastSpeechActivity = Date.now(); speakSegments(segments, index + 1, onComplete); };
+    u.onstart = () => { lastSpeechActivity = Date.now(); };
     u.onerror = (e) => { console.warn('Lỗi TTS (bỏ qua và đọc tiếp):', e.error); speakSegments(segments, index + 1, onComplete); };
     speechSynthesis.speak(u);
 }
@@ -1320,55 +1404,142 @@ window.speak = function (text, lemma = '', stem = '', onComplete = null) {
     speakSegments(segments, 0, onComplete);
 };
 
+// Đang đọc gì: null | 'all' (cả trang) | 'card' (một thẻ)
+let playMode = null;
+let playingCardId = null;
+
 window.readSingleCard = function (cardId) {
+    // bấm lại đúng nút 🎧 của thẻ đang đọc → dừng
+    if (playMode === 'card' && playingCardId === cardId) { stopPlayAll(); return; }
     stopPlayAll();
     const card = $(cardId);
     if (!card) return;
     const data = getDataFromCard(card);
-    isPlayingAll = true;
-    speak(data.fullText, data.lemma, data.stem, () => { isPlayingAll = false; });
+    playMode = 'card'; playingCardId = cardId; isPlayingAll = true;
+    const btn = card.querySelector('.btn-info');
+    if (btn) { btn.dataset.icon = btn.innerHTML; btn.innerHTML = '⏹'; btn.classList.add('playing-state'); }
+    startBackgroundAudio(data.lemma);
+    speak(data.fullText, data.lemma, data.stem, () => { stopPlayAll(); });
 };
 
 function playNextCardRecursive() {
-    if (!isPlayingAll) return;
-    const allCards = document.querySelectorAll('.word-card');
+    if (!isPlayingAll || playMode !== 'all') return;
+    let allCards = document.querySelectorAll('.word-card');
     if (currentCardIndex >= allCards.length) {
-        const loadMoreBtn = $('loadMoreBtn');
-        if (loadMoreBtn.style.display !== 'none') {
-            renderNextBatch();
-            setTimeout(playNextCardRecursive, 800);
+        if (renderedCount < currentData.length) {
+            renderNextBatch();                 // vẽ thêm (đồng bộ) rồi đọc tiếp ngay, không chờ hẹn giờ
+            allCards = document.querySelectorAll('.word-card');
         } else {
             stopPlayAll();
             toast('Đã đọc hết!');
+            return;
         }
-        return;
     }
     const card = allCards[currentCardIndex];
+    if (!card) { stopPlayAll(); return; }
     document.querySelectorAll('.reading-active').forEach((el) => el.classList.remove('reading-active'));
     card.classList.add('reading-active');
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!document.hidden) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const data = getDataFromCard(card);
+    updateMediaSession(data.lemma);
     speak(data.fullText, data.lemma, data.stem, () => {
         currentCardIndex++;
-        if (isPlayingAll) setTimeout(playNextCardRecursive, 500);
+        if (!isPlayingAll) return;
+        // màn hình tắt: bộ hẹn giờ bị trình duyệt làm chậm → đọc tiếp ngay
+        if (document.hidden) playNextCardRecursive();
+        else setTimeout(playNextCardRecursive, 400);
     });
 }
 
-window.togglePlayAll = function () { isPlayingAll ? stopPlayAll() : startPlayAll(); };
+window.togglePlayAll = function () { playMode === 'all' ? stopPlayAll() : startPlayAll(); };
 function startPlayAll() {
+    stopPlayAll();
     const allCards = document.querySelectorAll('.word-card');
     if (!allCards.length) return;
-    isPlayingAll = true;
+    isPlayingAll = true; playMode = 'all';
     const btn = $('btnPlayAll'); btn.innerHTML = '⏹'; btn.classList.add('playing-state');
     if (currentCardIndex < 0 || currentCardIndex >= allCards.length) currentCardIndex = 0;
+    startBackgroundAudio(L.title);
     playNextCardRecursive();
 }
 function stopPlayAll() {
-    isPlayingAll = false;
+    isPlayingAll = false; playMode = null; playingCardId = null;
     if (window.speechSynthesis) speechSynthesis.cancel();
     const btn = $('btnPlayAll'); btn.innerHTML = '▶'; btn.classList.remove('playing-state');
+    document.querySelectorAll('.word-card .btn-info.playing-state').forEach((b) => { b.innerHTML = b.dataset.icon || '🎧'; b.classList.remove('playing-state'); });
     document.querySelectorAll('.reading-active').forEach((el) => el.classList.remove('reading-active'));
+    stopBackgroundAudio();
 }
+
+// ---------- Đọc tiếp khi tắt màn hình ----------
+// Phát một đoạn âm thanh gần như im lặng, lặp lại, để hệ điều hành coi trang là "đang phát media":
+// trang không bị ngủ, có điều khiển trên màn hình khoá, và bộ hẹn giờ không bị làm chậm.
+let bgAudio = null, keepAliveTimer = null;
+function makeQuietWavUrl(seconds = 2, rate = 8000) {
+    const n = seconds * rate, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round((Math.random() * 2 - 1) * 24), true); // ~ -67 dB: tai không nghe thấy, nhưng Chrome vẫn coi là đang phát
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function startBackgroundAudio(title) {
+    try {
+        if (!bgAudio) {
+            bgAudio = new Audio(makeQuietWavUrl()); bgAudio.loop = true; bgAudio.setAttribute('playsinline', '');
+            // giọng đọc chiếm loa có thể làm hệ thống tạm dừng âm nền → phát lại nếu vẫn đang đọc
+            bgAudio.addEventListener('pause', () => { if (isPlayingAll) setTimeout(() => { if (isPlayingAll) bgAudio.play().catch(() => {}); }, 500); });
+        }
+        bgAudio.play().catch(() => {});
+    } catch (e) {}
+    updateMediaSession(title);
+    if ('mediaSession' in navigator) {
+        try {
+            navigator.mediaSession.playbackState = 'playing';
+            const stop = () => stopPlayAll();
+            navigator.mediaSession.setActionHandler('pause', stop);
+            navigator.mediaSession.setActionHandler('stop', stop);
+            navigator.mediaSession.setActionHandler('play', () => { if (!playMode) startPlayAll(); });
+            navigator.mediaSession.setActionHandler('nexttrack', () => { if (playMode === 'all') { currentCardIndex++; speechSynthesis.cancel(); playNextCardRecursive(); } });
+            navigator.mediaSession.setActionHandler('previoustrack', () => { if (playMode === 'all') { currentCardIndex = Math.max(0, currentCardIndex - 1); speechSynthesis.cancel(); playNextCardRecursive(); } });
+        } catch (e) {}
+    }
+    lastSpeechActivity = Date.now();
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = setInterval(() => {
+        if (!isPlayingAll || !window.speechSynthesis) return;
+        if (speechSynthesis.paused) speechSynthesis.resume();          // Android hay tự "pause" khi tắt màn hình
+        // bị kẹt (không nói gì quá 8 giây) → đọc lại thẻ hiện tại
+        if (playMode === 'all' && !speechSynthesis.speaking && !speechSynthesis.pending && Date.now() - lastSpeechActivity > 8000) {
+            lastSpeechActivity = Date.now();
+            playNextCardRecursive();
+        }
+    }, 2000);
+}
+function stopBackgroundAudio() {
+    clearInterval(keepAliveTimer); keepAliveTimer = null;
+    if (bgAudio) { try { bgAudio.pause(); } catch (e) {} }
+    if ('mediaSession' in navigator) { try { navigator.mediaSession.playbackState = 'none'; navigator.mediaSession.metadata = null; } catch (e) {} }
+}
+function updateMediaSession(title) {
+    if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+    try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: title || L.title, artist: L.title, album: 'Bấm ⏸ để dừng đọc',
+            artwork: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }]
+        });
+    } catch (e) {}
+}
+// quay lại màn hình: nếu đang đọc mà bị dừng giữa chừng thì đọc tiếp
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !isPlayingAll || !window.speechSynthesis) return;
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    if (playMode === 'all' && !speechSynthesis.speaking && !speechSynthesis.pending) playNextCardRecursive();
+    const cur = document.querySelector('.reading-active');
+    if (cur) cur.scrollIntoView({ block: 'center' });
+});
 
 function cleanTextForSpeech(text, lemma = '', stem = '') {
     if (!text) return '';
