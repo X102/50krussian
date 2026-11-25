@@ -1,7 +1,7 @@
 {
-  "name": "50k Từ Thông Dụng – Nga, Anh",
+  "name": "50k Từ Thông Dụng – Nga, Anh, Trung",
   "short_name": "50k Từ",
-  "description": "Tra cứu 50.000 từ tiếng Nga và tiếng Anh thông dụng nhất, nghĩa tiếng Việt, dùng được offline.",
+  "description": "Tra cứu 50.000 từ tiếng Nga, tiếng Anh và tiếng Trung thông dụng nhất, nghĩa tiếng Việt, dùng được offline.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

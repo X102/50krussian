@@ -106,6 +106,14 @@
         .ipa { color: #0a58ca; font-family: 'Segoe UI', 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif; margin-right: 6px; }
         [data-bs-theme="dark"] .ipa { color: #9ec5fe; }
         .idiom { display: block; margin-top: 6px; }
+        .meta { color: #888; font-size: .85em; margin-right: 4px; }
+        .hv { display: inline-block; margin-left: 6px; color: #b02a37; font-size: .9em; }
+        [data-bs-theme="dark"] .hv { color: #ea868f; }
+        .zh-def { color: #888; font-size: .85em; }
+        .zh-big { font-size: 1.1em; color: var(--bs-body-color); }
+        .src { font-size: .75rem; color: #999; margin-top: 4px; }
+        .hsk-tag { background: #fff3cd; color: #997404; }
+        [data-bs-theme="dark"] .hsk-tag { background: #332701; color: #ffda6a; }
         .idiom-mean { display: block; padding-left: 22px; color: var(--example); }
 
         .hint-bar { font-size: .9rem; }
@@ -162,6 +170,7 @@
                     <div class="btn-group btn-group-sm mb-1" role="group" aria-label="Ngôn ngữ">
                         <a href="?lang=ru" id="langRu" class="btn btn-outline-primary" onclick="return switchLang('ru')">🇷🇺 Nga</a>
                         <a href="?lang=en" id="langEn" class="btn btn-outline-primary" onclick="return switchLang('en')">🇬🇧 Anh</a>
+                        <a href="?lang=zh" id="langZh" class="btn btn-outline-primary" onclick="return switchLang('zh')">🇨🇳 Trung</a>
                     </div>
                     <div class="fw-bold text-primary fs-5" id="appTitle">50k Từ Tiếng Nga Thông Dụng</div>
                     <small class="text-muted" id="statusDisplay">Đang tải...</small>
@@ -218,7 +227,7 @@
             <div class="col-md-5 mb-4">
                 <h5 class="fw-bold text-primary">Về bộ từ điển này</h5>
                 <p class="text-muted">
-                    Trang web này được xây dựng để giúp người Việt Nam tra cứu, học khoảng 50.000 từ vựng tiếng Nga (và nay có thêm tiếng Anh) phổ biến nhất.
+                    Trang web này được xây dựng để giúp người Việt Nam tra cứu, học khoảng 50.000 từ vựng tiếng Nga (và nay có thêm tiếng Anh, tiếng Trung) phổ biến nhất.
                     Dữ liệu được sắp xếp từ xuất hiện nhiều nhất đến ít hơn, tích hợp nghĩa tiếng Việt và các công cụ tra cứu mở rộng.<br>
                     Gõ từ ở bất kỳ dạng nào (книги, пошёл, лучше…) — thẻ của chính từ đó luôn hiện lên đầu, kèm nguyên thể nếu có.<br>
                     Web có tính năng nghe máy đọc toàn bộ thẻ từ hoặc toàn bộ trang để bạn luyện đọc theo (luyện shadowing), giọng đọc có thể thay đổi trong cài đặt, thường sẽ hay hơn nếu nghe trên điện thoại.<br>
@@ -238,6 +247,9 @@
                     <li class="mb-2">🔹 <strong>Bản tiếng Anh:</strong> nghĩa từ từ điển Phổ thông Anh-Việt (StarDict/Lingvo), xếp hạng theo
                         <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener" class="text-decoration-none">wordfreq</a>, dạng chia từ
                         <a href="https://github.com/bjascob/LemmInflect" target="_blank" rel="noopener" class="text-decoration-none">LemmInflect</a></li>
+                    <li class="mb-2">🔹 <strong>Bản tiếng Trung:</strong> Từ điển Trung-Việt (giản thể), bổ sung từ mới từ
+                        <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener" class="text-decoration-none">CVDICT</a> (CC BY-SA 4.0), cấp HSK từ
+                        <a href="https://github.com/drkameleon/complete-hsk-vocabulary" target="_blank" rel="noopener" class="text-decoration-none">complete-hsk-vocabulary</a>, xếp hạng theo wordfreq</li>
                     <li class="mb-2">🔹 <strong>Dạng biến đổi → nguyên thể, tên riêng (tiếng Nga):</strong>
                         <a href="https://github.com/no-plagiarism/pymorphy3" target="_blank" rel="noopener" class="text-decoration-none">pymorphy3</a> (từ điển <a href="https://opencorpora.org" target="_blank" rel="noopener" class="text-decoration-none">OpenCorpora</a>)</li>
                     <li>🔹 <strong>Tra cứu ngoài:</strong> Google Translate, Yandex, Google Images, Vtudien, Youglish, Wiktionary, Tatoeba.</li>
@@ -294,7 +306,7 @@
                 <div class="mb-2 small" id="offlineStatus">Đang kiểm tra…</div>
                 <div class="d-flex flex-wrap gap-2 mb-2">
                     <button class="btn btn-primary btn-sm" id="btnInstall" onclick="installApp()" style="display:none">Cài app</button>
-                    <button class="btn btn-outline-primary btn-sm" onclick="saveOffline(true)">⬇️ Tải / cập nhật offline (cả Nga và Anh)</button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="saveOffline(true)">⬇️ Tải / cập nhật offline (cả Nga, Anh, Trung)</button>
                 </div>
                 <div class="small text-muted mb-4" id="installHelp"></div>
 
@@ -333,10 +345,16 @@
 // =====================================================================
 //  CẤU HÌNH
 // =====================================================================
-const DATA_VERSION = '2026-11-25b';
-const CACHE_NAME = '50k-ru-v3';              // phải trùng với sw.js
+const DATA_VERSION = '2026-11-25c';
+const CACHE_NAME = '50k-ru-v4';              // phải trùng với sw.js
 const VI_CHARS = /[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/i;
 const enc = encodeURIComponent;
+// chữ chỉ tiếng Việt có (pinyin không dùng) — để phân biệt pinyin với tiếng Việt
+const VI_ONLY = /[ảãạăắằẳẵặâấầẩẫậđẻẽẹêếềểễệỉĩịỏõọôốồổỗộơớờởỡợủũụưứừửữựỳýỷỹỵ]/i;
+const CJK_RE = /[\u3400-\u9fff\uf900-\ufaff]/;
+function toneless(p) {
+    return String(p || '').toLowerCase().replace(/ü/g, 'v').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+}
 const LANGS = {
     ru: {
         code: 'ru', flag: '🇷🇺', name: 'Nga', tts: 'ru-RU',
@@ -397,6 +415,35 @@ const LANGS = {
             ['Glosbe', `https://vi.glosbe.com/vi/en/${enc(w)}`],
             ['Tatoeba', `https://tatoeba.org/vi/sentences/search?from=vie&query=${enc(w)}&to=eng`]
         ]
+    },
+    zh: {
+        code: 'zh', mt: 'zh-CN', flag: '🇨🇳', name: 'Trung', tts: 'zh-CN',
+        title: '50k Từ Tiếng Trung Thông Dụng',
+        placeholder: 'Gõ chữ Hán (giản/phồn thể), pinyin (xuexi, xuéxí), âm Hán Việt (học tập) hoặc nghĩa tiếng Việt',
+        files: {
+            data:  'data/zh_learning_data.json',     // [{lemma, meaning, ipm, py, pyk, hv, hsk, trad, src}]
+            forms: 'data/zh_forms.txt'               // phồn thể → giản thể
+        },
+        approxBytes: 26.4e6,
+        isTarget: (q) => CJK_RE.test(q),
+        wordChars: /[^\u3400-\u9fff\uf900-\ufaff]/g,
+        isTargetChar: (code) => (code >= 0x3400 && code <= 0x9fff) || (code >= 0xf900 && code <= 0xfaff),
+        suggest: () => [],
+        buttons: (w) => [['Baidu', `https://www.baidu.com/s?wd=${enc(w)}`, 'text-danger'], ['Google', `https://www.google.com/search?q=${enc(w + ' nghĩa là gì')}`, 'text-primary']],
+        links: (w) => [
+            ['Google Dịch', `https://translate.google.com/?sl=zh-CN&tl=vi&text=${enc(w)}`],
+            ['Hanzii', `https://hanzii.net/search/word/${enc(w)}?hl=vi`],
+            ['MDBG', `https://www.mdbg.net/chinese/dictionary?wdqb=${enc(w)}`],
+            ['Wiktionary', `https://en.wiktionary.org/wiki/${enc(w)}`],
+            ['Youglish', `https://youglish.com/pronounce/${enc(w)}/chinese`],
+            ['Tatoeba', `https://tatoeba.org/vi/sentences/search?from=cmn&query=${enc(w)}&to=vie`]
+        ],
+        viLinks: (w) => [
+            ['Google Dịch Việt→Trung', `https://translate.google.com/?sl=vi&tl=zh-CN&text=${enc(w)}`],
+            ['Hanzii', `https://hanzii.net/search/word/${enc(w)}?hl=vi`],
+            ['Glosbe', `https://vi.glosbe.com/vi/zh/${enc(w)}`],
+            ['Tatoeba', `https://tatoeba.org/vi/sentences/search?from=vie&query=${enc(w)}&to=cmn`]
+        ]
     }
 };
 function pickLang() {
@@ -435,7 +482,7 @@ const searchInput = $('searchInput');
     document.title = `${L.title} – từ điển ${L.name}-Việt`;
     $('appTitle').textContent = L.title;
     searchInput.placeholder = L.placeholder;
-    $(LANG === 'ru' ? 'langRu' : 'langEn').classList.replace('btn-outline-primary', 'btn-primary');
+    $({ ru: 'langRu', en: 'langEn', zh: 'langZh' }[LANG]).classList.replace('btn-outline-primary', 'btn-primary');
     $('targetVoiceLabel').textContent = `${L.flag} Giọng Tiếng ${L.name}`;
     try { localStorage.setItem('lang50k', LANG); } catch (e) {}
 })();
@@ -523,7 +570,8 @@ async function init() {
                 ipm: x.ipm,
                 kind: kind[i] || null,
                 formOf: formOf[i] !== undefined ? formOf[i] : null,
-                see: p.see || null
+                see: p.see || null,
+                py: x.py || '', pyk: x.pyk || '', hv: x.hv || '', hsk: x.hsk || '', trad: x.trad || '', src: x.src || ''
             };
         });
         items.forEach((it) => { const k = norm(it.lemma); if (!lemmaIdx.has(k)) lemmaIdx.set(k, it.i); });
@@ -632,7 +680,7 @@ function wholeWordIn(text, q) {
 }
 
 function runSearch(raw, opts = {}) {
-    const q = norm(raw);
+    let q = norm(raw);
     lastQuery = q;
     savedView = false; updateSavedBtn();
     $('clearSearch').style.display = raw ? 'block' : 'none';
@@ -653,11 +701,18 @@ function runSearch(raw, opts = {}) {
             if (it.formOf !== null) top.push(cardHtml(items[it.formOf], { top: true, tag: `Nguyên thể của «${it.lemma}»`, gray: true }));
             if (it.see) { const s = lemmaIdx.get(norm(it.see)); if (s !== undefined) top.push(cardHtml(items[s], { top: true, tag: 'Xem mục chính', gray: true })); }
             formHits.slice(0, 2).forEach((i) => top.push(cardHtml(items[i], { top: true, tag: `«${it.lemma}» cũng là dạng của`, gray: true })));
+        } else if (LANG === 'zh' && !formHits.length && q.length > 1) {
+            // Cụm chữ Hán không có sẵn: tách thành các từ có trong từ điển (khớp dài nhất)
+            const segs = segmentZh(q);
+            top.push(queryCardHtml(raw.trim(), q, [], segs));
+            segs.filter((x) => x.i !== undefined).slice(0, 3).forEach((x) => { top.push(cardHtml(items[x.i], { top: true, tag: `Thành phần của «${raw.trim()}»`, gray: true })); formHits.push(x.i); });
         } else {
             top.push(queryCardHtml(raw.trim(), q, formHits));
-            formHits.slice(0, 3).forEach((i) => top.push(cardHtml(items[i], { top: true, tag: `Nguyên thể của «${raw.trim()}»`, gray: true })));
+            formHits.slice(0, 3).forEach((i) => top.push(cardHtml(items[i], { top: true, tag: LANG === 'zh' ? `Giản thể của «${raw.trim()}»` : `Nguyên thể của «${raw.trim()}»`, gray: true })));
         }
         const pinned = new Set([exact, ...formHits].filter((x) => x !== undefined));
+        // tra phồn thể: liệt kê từ liên quan theo dạng giản thể
+        if (LANG === 'zh' && exact === undefined && formHits.length && norm(items[formHits[0]].lemma).length === q.length) q = norm(items[formHits[0]].lemma);
         const prefix = [], contains = [], inMeaning = [];
         const mp = getMeaningPlain();
         for (const it of items) {
@@ -665,11 +720,11 @@ function runSearch(raw, opts = {}) {
             const l = norm(it.lemma);
             if (l.startsWith(q)) prefix.push(it);
             else if (l.includes(q)) contains.push(it);
-            else if (q.length >= 2 && mp[it.i].includes(q) && wholeWordIn(mp[it.i], q)) inMeaning.push(it);
+            else if (q.length >= 2 && mp[it.i].includes(q) && (LANG === 'zh' || wholeWordIn(mp[it.i], q))) inMeaning.push(it);
         }
         list = prefix.concat(contains, inMeaning);
         // Không có gì liên quan: gợi ý từ gần giống (cùng phần đầu dài nhất)
-        if (exact === undefined && !formHits.length && !prefix.length && q.length >= 5) {
+        if (LANG !== 'zh' && exact === undefined && !formHits.length && !prefix.length && q.length >= 5) {
             for (let k = q.length - 1; k >= 4; k--) {
                 const stem = q.slice(0, k);
                 const near = items.filter((it) => norm(it.lemma).startsWith(stem)).slice(0, 30);
@@ -688,12 +743,28 @@ function runSearch(raw, opts = {}) {
             hints = `<div class="alert alert-info py-2 mb-2">⌨️ Có phải bạn muốn gõ: ` +
                 cands.map((c) => `<a class="lemma-link" onclick="lookup(${jsArg(c)})">${esc(c)}</a>`).join(', ') + ' ?</div>';
         }
+        // Tiếng Trung: thử pinyin trước (khi không có chữ chỉ tiếng Việt mới có)
+        if (LANG === 'zh' && !VI_ONLY.test(q) && toneless(q)) {
+            const r = searchPinyin(raw.trim());
+            if (r) {
+                $('hintBar').innerHTML = hints;
+                finishSearch(r.top, r.list, r.title, opts);
+                return;
+            }
+        }
         // Tìm theo nghĩa tiếng Việt: ưu tiên khớp trọn từ, rồi theo tần suất
         const mp = getMeaningPlain(), gp = getGlossPlain();
+        let hvHits = [];
+        if (LANG === 'zh') {
+            // Âm Hán Việt: «học tập» → 学习, «ngã» → 我
+            hvHits = items.filter((it) => it.hv && norm(it.hv).split(/\s*,\s*/).includes(q));
+            hvHits.sort((a, b) => (a.lemma.length - b.lemma.length) * (q.includes(' ') ? 0 : 1) || a.rank - b.rank);
+        }
+        const hvSet = new Set(hvHits.map((x) => x.i));
         const best = [], strong = [], medium = [], weak = [];
         for (const it of items) {
             const t = mp[it.i];
-            if (!t || !t.includes(q)) continue;
+            if (hvSet.has(it.i) || !t || !t.includes(q)) continue;
             const g = gp[it.i];
             if (g.includes(q) && wholeWordIn(g, q)) {
                 // nghĩa đầu tiên khớp → đưa lên trước nhất
@@ -703,17 +774,71 @@ function runSearch(raw, opts = {}) {
             else weak.push(it);
         }
         list = best.concat(strong, medium, weak);
-        top.push(viQueryCardHtml(raw.trim(), list.length));
-        title = list.length ? `${list.length.toLocaleString('vi-VN')} từ có nghĩa chứa «${raw.trim()}» — khớp ở nghĩa chính xếp trước, câu ví dụ xếp sau, cùng nhóm thì theo độ thông dụng` : '';
+        if (hvHits.length) {
+            top.push(cardHtml(hvHits[0], { top: true, tag: `Âm Hán Việt «${raw.trim()}»` }));
+            top.push(viQueryCardHtml(raw.trim(), list.length));
+            list = hvHits.slice(1).concat(list);
+            title = `${hvHits.length} chữ/từ có âm Hán Việt «${raw.trim()}» xếp trước, sau đó ${(list.length - hvHits.length + 1).toLocaleString('vi-VN')} từ có nghĩa chứa «${raw.trim()}»`;
+        } else {
+            top.push(viQueryCardHtml(raw.trim(), list.length));
+            title = list.length ? `${list.length.toLocaleString('vi-VN')} từ có nghĩa chứa «${raw.trim()}» — khớp ở nghĩa chính xếp trước, câu ví dụ xếp sau, cùng nhóm thì theo độ thông dụng` : '';
+        }
     }
 
     $('hintBar').innerHTML = hints;
+    finishSearch(top, list, title, opts);
+}
+
+function finishSearch(top, list, title, opts) {
     $('topCards').className = top.length > 1 ? 'two' : '';
     $('topCards').innerHTML = top.join('');
     $('listTitle').textContent = title;
     resetList(list);
     fillMachineTranslations();
     if (!opts.keepScroll) window.scrollTo(0, 0);
+}
+
+// Tách cụm chữ Hán thành các từ có trong danh sách (khớp dài nhất từ trái sang)
+function segmentZh(q) {
+    const out = [];
+    let k = 0;
+    while (k < q.length) {
+        let found = null;
+        for (let len = Math.min(8, q.length - k); len >= 1; len--) {
+            const w = q.substr(k, len);
+            const i = lemmaIdx.has(w) ? lemmaIdx.get(w) : (lookupForms(w)[0]);
+            if (i !== undefined && (len > 1 || CJK_RE.test(w))) { found = { w, i }; break; }
+        }
+        if (!found) found = { w: q[k], i: undefined };
+        out.push(found);
+        k += found.w.length;
+    }
+    return out;
+}
+
+// Tra theo pinyin: «xuexi», «xue xi», «xuéxí», «xue2xi2»
+function searchPinyin(raw) {
+    const qk = toneless(raw);
+    const qTone = raw.toLowerCase().replace(/[\s'’]/g, '');
+    const exact = [], prefix = [];
+    for (const it of items) {
+        if (!it.pyk) continue;
+        const ks = it.pyk.split(' ');
+        if (ks.includes(qk)) exact.push(it);
+        else if (qk.length >= 2 && ks.some((k) => k.startsWith(qk))) prefix.push(it);
+    }
+    if (!exact.length && !prefix.length) return null;
+    // gõ có dấu thanh: ưu tiên đúng thanh
+    if (/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(qTone)) {
+        const hasTone = (it) => it.py.toLowerCase().split(' ').includes(qTone);
+        exact.sort((a, b) => (hasTone(b) - hasTone(a)) || a.rank - b.rank);
+    }
+    const top = [];
+    const first = exact.length ? exact.shift() : prefix.shift();
+    top.push(cardHtml(first, { top: true, tag: `Pinyin «${qk}»` }));
+    if (exact.length) top.push(cardHtml(exact.shift(), { top: true, tag: `Cũng đọc «${qk}»`, gray: true }));
+    const list = exact.concat(prefix);
+    return { top, list, title: `${list.length.toLocaleString('vi-VN')} từ khác có pinyin «${qk}» hoặc bắt đầu bằng «${qk}» (theo độ thông dụng). Muốn tra nghĩa tiếng Việt hãy gõ có dấu.` };
 }
 
 function lookup(word) {
@@ -823,7 +948,15 @@ function cardHtml(item, opts = {}) {
     const isLong = hasMeaning && item.meaning.length > limit;
     const fav = isFav(item.lemma);
     const googleImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.lemma)}`;
-    const kindTag = item.kind ? `<span class="kind-tag">${KIND_LABEL[item.kind]}</span>` : '';
+    let kindTag = item.kind ? `<span class="kind-tag">${KIND_LABEL[item.kind]}</span>` : '';
+    if (item.hsk) kindTag += `<span class="kind-tag hsk-tag" title="Cấp độ HSK">${esc(item.hsk)}</span>`;
+    let subHead = '';
+    if (LANG === 'zh') {
+        const bits = [];
+        if (item.trad) bits.push(`Phồn thể: <span class="zh-big">${esc(item.trad)}</span>`);
+        if (item.hv && !(item.meaning || '').includes('class="hv"')) bits.push(`Hán Việt: <b>${esc(item.hv)}</b>`);
+        if (bits.length) subHead = `<div class="small text-muted mb-1">${bits.join(' · ')}</div>`;
+    }
     return `
         <div id="${uid}" class="word-card ${hasMeaning ? '' : 'no-meaning'} ${opts.top ? 'top-card' : ''}" data-lemma="${esc(item.lemma)}">
             <div class="p-3">
@@ -834,6 +967,7 @@ function cardHtml(item, opts = {}) {
                     <button class="fav-btn ${fav ? 'on' : ''}" data-lemma="${esc(item.lemma)}" onclick="toggleFav(${jsArg(item.lemma)}, this)" title="Lưu từ">${fav ? '★' : '☆'}</button>
                     ${kindTag}
                 </div>
+                ${subHead}
                 <div id="content-${uid}" class="meaning-wrapper ${isLong ? 'meaning-collapsed' : ''} mb-3">${meaningHtml}</div>
                 <div class="d-flex flex-wrap gap-2 pt-2 border-top">
                     <button onclick="readSingleCard('${uid}')" class="btn btn-sm btn-info text-white fw-bold" title="Đọc toàn bộ thẻ này">🎧</button>
@@ -849,9 +983,12 @@ function cardHtml(item, opts = {}) {
 }
 
 // Thẻ cho từ KHÔNG có trong danh sách 50k — vẫn luôn hiện ở đầu
-function queryCardHtml(word, q, formHits) {
+function queryCardHtml(word, q, formHits, segs) {
     const uid = 'word-' + (++cardSeq);
-    const forms = formHits.length
+    const forms = segs ? `<div class="mb-2">Không có sẵn cụm này. Tách thành: ${segs.map((x) => x.i !== undefined
+            ? `<a class="lemma-link" onclick="lookup(${jsArg(items[x.i].lemma)})">${esc(x.w)}</a> <span class="text-muted small">${esc(items[x.i].py || '')}</span>`
+            : esc(x.w)).join(' + ')}</div>`
+        : formHits.length
         ? `<div class="mb-2">Đây là <b>dạng biến đổi</b> của: ${formHits.map((i) => `<a class="lemma-link" onclick="lookup(${jsArg(items[i].lemma)})">${esc(items[i].lemma)}</a> <span class="text-muted small">#${items[i].rank}</span>`).join(', ')} — xem thẻ bên cạnh.</div>`
         : `<div class="mb-2 text-muted small">Không có trong danh sách 50.000 từ (có thể là từ hiếm, từ ghép, tên riêng hoặc gõ sai chính tả).</div>`;
     return `
@@ -900,7 +1037,8 @@ async function fillMachineTranslations() {
         try {
             let data = mtCache.get(key);
             if (!data) {
-                const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&hl=vi&dt=t&dt=bd&q=${encodeURIComponent(text)}`;
+                const g = (c) => c === L.code ? (L.mt || c) : c;
+                const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${g(sl)}&tl=${g(tl)}&hl=vi&dt=t&dt=bd&q=${encodeURIComponent(text)}`;
                 const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 5000);
                 data = await fetch(u, { signal: ctrl.signal }).then((r) => r.json());
                 clearTimeout(tm);
@@ -1284,7 +1422,7 @@ function parseMixedText(text) {
     for (const char of text) {
         const code = char.charCodeAt(0);
         const charLang = L.isTargetChar(code) ? L.tts : 'vi-VN';
-        if (/[0-9\s.,!?;:()"'`\-—]/.test(char)) { currentBuffer += char; continue; }
+        if (/[0-9\s.,!?;:()"'`\-—。，、；：！？（）「」《》…]/.test(char)) { currentBuffer += char; continue; }
         if (currentLang === null) currentLang = charLang;
         if (charLang !== currentLang) {
             if (currentBuffer.trim()) rawParts.push({ text: currentBuffer, lang: currentLang });
@@ -1303,7 +1441,11 @@ function getDataFromCard(card) {
     let stem = lemma, meaningText = '';
     const meaningEl = card.querySelector('.meaning-wrapper');
     if (meaningEl) {
-        const raw = meaningEl.innerText;
+        const clone = meaningEl.cloneNode(true);
+        clone.querySelectorAll('.ipa, .meta, .zh-def, .hv, .src').forEach((n) => n.remove());
+        document.body.appendChild(clone); clone.style.cssText = 'position:absolute;left:-9999px';
+        const raw = clone.innerText;
+        clone.remove();
         const stemMatch = raw.match(/\(([а-яА-ЯёЁ]+)\|[а-яА-ЯёЁ]*\)/);
         if (stemMatch && stemMatch[1]) stem = stemMatch[1];
         meaningText = raw;
