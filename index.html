@@ -78,6 +78,11 @@
         .search-col { min-width: 260px; }
         .toolbar-col #rankInput { width: 76px; flex: 0 0 76px; }
         @media (max-width: 575px) { .toolbar-col .view-btns { order: 9; } }
+        .intro-card { border: 1px solid var(--card-border); background: var(--card-bg); border-radius: 12px; padding: 12px 16px; position: relative; }
+        .intro-card .btn-close { position: absolute; top: 10px; right: 10px; }
+        .intro-feats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9rem; color: var(--bs-secondary-color); }
+        .dichi-strip { font-size: .9rem; }
+        #aboutBody .row > div { margin-bottom: 1rem; }
         .resume-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
         .resume-bar .progress { flex: 1 1 160px; height: 6px; min-width: 120px; }
 
@@ -209,7 +214,10 @@
                     <small class="text-muted" id="statusDisplay">Đang tải...</small>
                     <span id="offlineBadge" class="badge text-bg-success ms-1" style="display:none" title="Đã lưu, tra được khi không có mạng">offline ✓</span>
                 </div>
-                <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="openSettings()" title="Cài đặt">⚙️</button>
+                <span class="d-lg-none text-nowrap">
+                    <button class="btn btn-sm btn-outline-secondary" onclick="openAbout()" title="Giới thiệu web">ℹ️</button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="openSettings()" title="Cài đặt">⚙️</button>
+                </span>
             </div>
             <div class="col-12 col-md col-lg search-col">
                 <div class="search-wrap">
@@ -232,6 +240,7 @@
                 <button id="btnResume" class="btn btn-outline-info tool-btn" onclick="resumeProgress()" title="Học tiếp từ chỗ đã dừng" style="display:none">📍 <span id="resumeRank"></span></button>
                 <input type="number" id="rankInput" class="form-control" placeholder="STT" min="1" aria-label="Số thứ tự">
                 <button class="btn btn-primary" onclick="jumpToRank()">Go</button>
+                <button class="btn btn-outline-secondary d-none d-lg-inline-block" onclick="openAbout()" title="Giới thiệu web">ℹ️</button>
                 <button class="btn btn-outline-secondary d-none d-lg-inline-block" onclick="openSettings()" title="Cài đặt, cài app, offline">⚙️</button>
             </div>
         </div>
@@ -344,6 +353,18 @@
     <button id="selLookup" class="btn btn-primary btn-sm">🔎 Tra</button>
 </div>
 <div id="toast" class="alert alert-dark py-2 px-3 shadow"></div>
+
+<div class="modal fade" id="aboutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">ℹ️ Giới thiệu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="aboutBody"></div>
+        </div>
+    </div>
+</div>
 
 <div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -1006,12 +1027,58 @@ function showHome() {
     browseMode = true;
     $('topCards').innerHTML = '';
     $('listTitle').textContent = '';
-    $('hintBar').innerHTML = resumeBannerHtml() + (searchHistory.length
+    $('hintBar').innerHTML = introHtml() + resumeBannerHtml() + (searchHistory.length
         ? `<div class="mb-1 small text-muted">🕘 Tra gần đây <a href="#" class="ms-2" onclick="clearHistory();return false;">xoá</a></div>` +
           searchHistory.map((h) => `<span class="hist-chip" onclick="lookup(${jsArg(h)})">${esc(h)}</span>`).join('')
         : '');
     resetList(items);
 }
+
+// =====================================================================
+//  GIỚI THIỆU: thẻ chào ở đầu trang chủ + nút ℹ️ mở toàn bộ phần giới thiệu
+// =====================================================================
+const DICHI_URL = 'https://dichi-msutong.pages.dev/gioi-thieu/';
+function introHtml() {
+    const dichi = `<a href="${DICHI_URL}" target="_blank" rel="noopener" class="fw-bold text-decoration-none">Tiếng Trung DICHI</a>`;
+    if (store.get('introHidden', false)) {
+        // đã ẩn thẻ chào: bản tiếng Trung vẫn giữ một dòng giới thiệu lớp học ngắn
+        return LANG === 'zh' ? `<div class="dichi-strip mb-2">🇨🇳 Học tiếng Trung bài bản cùng ${dichi}: bài giảng tương tác Msutong &amp; HSK 3.0, audio gốc, tập viết theo nét, kèm SubLingo học qua video phụ đề song ngữ →
+            <a href="${DICHI_URL}" target="_blank" rel="noopener">xem giới thiệu</a></div>` : '';
+    }
+    return `<div class="intro-card mb-3" id="introCard">
+        <button class="btn-close" aria-label="Ẩn" title="Ẩn lời giới thiệu" onclick="hideIntro()"></button>
+        <div class="fw-bold mb-1">👋 Chào bạn! Đây là bộ ${items.length.toLocaleString('vi-VN')} từ tiếng ${L.name} thông dụng nhất, nghĩa tiếng Việt, xếp từ hay gặp đến ít gặp.</div>
+        <div class="intro-feats mb-2">
+            <span>🔎 Gõ từ ở dạng nào cũng ra, kể cả gõ nghĩa tiếng Việt</span>
+            <span>🎧 Nghe máy đọc từng thẻ hoặc cả trang (tắt màn hình vẫn đọc)</span>
+            <span>📍 Tự nhớ chỗ đang học</span>
+            <span>★ Lưu từ để ôn</span>
+            <span>📲 Cài như app, dùng offline</span>
+            <span>🇷🇺 🇬🇧 🇨🇳 Nga · Anh · Trung</span>
+        </div>
+        <div class="dichi-strip mb-2">🇨🇳 Muốn học tiếng Trung bài bản? ${dichi} — bài giảng tương tác theo giáo trình Msutong &amp; HSK 3.0 của ThS. Phạm Kiều Oanh: audio gốc từng câu, bấm chữ là tra, tập viết theo nét, bài tập có cô chấm; kèm <b>SubLingo</b> học qua video phụ đề song ngữ.</div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-outline-primary" onclick="openAbout()">ℹ️ Giới thiệu đầy đủ</button>
+            <a class="btn btn-sm btn-danger" href="${DICHI_URL}" target="_blank" rel="noopener">Xem lớp tiếng Trung DICHI</a>
+            <button class="btn btn-sm btn-link text-muted" onclick="hideIntro()">Ẩn lời giới thiệu</button>
+        </div>
+    </div>`;
+}
+function hideIntro() {
+    store.set('introHidden', true);
+    const c = $('introCard');
+    if (c) c.outerHTML = introHtml();
+    toast('Đã ẩn — xem lại bất cứ lúc nào bằng nút ℹ️');
+}
+window.openAbout = function () {
+    const body = $('aboutBody');
+    if (!body.dataset.filled) {
+        const src = document.querySelector('footer .container');
+        body.innerHTML = src ? src.innerHTML : '';
+        body.dataset.filled = '1';
+    }
+    bootstrap.Modal.getOrCreateInstance($('aboutModal')).show();
+};
 
 // =====================================================================
 //  NHỚ CHỖ ĐANG HỌC (mỗi thứ tiếng một chỗ)
@@ -1639,7 +1706,7 @@ function speakSegments(segments, index = 0, onComplete = null) {
     if (!isPlayingAll && onComplete) return;
     if (index >= segments.length) { window.currentUtterance = null; if (onComplete) onComplete(); return; }
     const segment = segments[index];
-    if (!segment.text || !segment.text.trim()) { speakSegments(segments, index + 1, onComplete); return; }
+    if (!segment.text || !hasSpeakable(segment.text)) { speakSegments(segments, index + 1, onComplete); return; }
     const u = new SpeechSynthesisUtterance(segment.text);
     u.lang = segment.lang;
     let targetVoice = null;
@@ -1803,37 +1870,75 @@ document.addEventListener('visibilitychange', () => {
     if (cur) cur.scrollIntoView({ block: 'center' });
 });
 
+// Chữ viết tắt ngữ pháp/lĩnh vực trong từ điển: bỏ khi đọc (người đọc không đọc "мест. неопр.")
+const RU_ABBR = ('числ знач вводн сл усил сущ прил нареч мест неопр личн притяж указат определит вопр относ возвр разг перен ' +
+    'несов сов безл мн ед ж м с ср тк тж см уст книжн высок геол воен тех мат погов поговор сказ предл воскл инф психол мех ' +
+    'ант пренебр прнебр шутл ирон груб прост обл спец собир кратк сравнит превосх употр обыкн род вин дат твор им пр ' +
+    'межд част союз зоол бот мед хим физ юр эк муз мор спорт ж-д полит филос лингв грам церк поэт фам презр неодобр ласк ' +
+    'вульг жарг офиц канц нар трад ист разн знак мор анат бран').split(' ');
+const ABBR_RE = new RegExp(`(^|[\\s(,;])(?:${RU_ABBR.map((w) => w.replace('-', '\\-')).join('|')})\\.(?=[\\s),;.]|$)`, 'gi');
+const SHORT_FUNC = /^(на|в|во|с|со|и|о|об|от|при|к|по|за|до|из|у|сокр\.|от)$/i;
+const isAbbrToken = (w, lemma) => /^\p{L}{1,10}\.$/u.test(w) || /^\p{L}$/u.test(w) || /^[IVX]+$/.test(w) || /^\d{1,2}\*?[a-f]$/.test(w) || (lemma && w.toLowerCase() === lemma.toLowerCase());
+
 function cleanTextForSpeech(text, lemma = '', stem = '') {
     if (!text) return '';
-    let clean = text;
-    clean = clean.replace(/[\r\n]+/g, '. ');
-    clean = clean.replace(/[🔊🔹👉•|►🤖]/gu, '. ');
+    let t = text;
+    // ký hiệu trình bày → ngắt câu
+    t = t.replace(/[\r\n]+/g, ' . ');
+    t = t.replace(/[🔊🔹🔸👉•►🤖📍✓]/gu, ' . ');
     if (lemma) {
-        clean = clean.replace(/~/g, function (match, offset, fullString) {
-            const nextChar = fullString[offset + 1];
-            const isSuffix = nextChar && /[а-яА-ЯёЁ]/.test(nextChar);
-            return (isSuffix && stem) ? stem : lemma;
+        t = t.replace(/~/g, (match, offset, full) => {
+            const next = full[offset + 1];
+            return (next && /[а-яА-ЯёЁa-zA-Z]/.test(next) && stem) ? stem : lemma;
         });
     }
-    clean = clean.replace(/\([а-яА-ЯёЁ\s.,]{1,15}\)/g, ' ');
-    clean = clean.replace(/\s*[.;:]\s*/g, '. ');
-    clean = clean.replace(/\.\s*\./g, '.');
-    clean = clean.replace(/\s+/g, ' ').trim();
-    return clean;
+    // viết tắt đọc thành chữ đầy đủ
+    t = t.replace(/([а-яё]+)-\(?л\.\)?/gi, '$1-либо')
+         .replace(/и\s?т\.\s?п\./g, 'и тому подобное')
+         .replace(/и\s?т\.\s?д\./g, 'и так далее')
+         .replace(/т\.\s?е\./g, 'то есть')
+         .replace(/\bv\.v\./gi, 'vân vân')
+         .replace(/\bvd\.|\bv\.d\./gi, 'ví dụ');
+    // ngoặc đơn: bỏ hẳn nếu chỉ toàn viết tắt / ký hiệu cách (В, Д…) / số La Mã / chính từ đang đọc / gốc từ (свеч|а)
+    const doParens = (str) => str.replace(/\(([^()]*)\)/g, (m, inner) => {
+        if (inner.includes('|')) return ' ';
+        const toks = inner.split(/[\s,;]+/).filter(Boolean);
+        if (!toks.length || toks.every((w) => isAbbrToken(w, lemma) || SHORT_FUNC.test(w))) return ' ';
+        // giữ nội dung, bỏ chữ cái đánh dấu cách đứng riêng (Р, В меня; Д мне → меня; мне)
+        const kept = inner.replace(/(^|[\s,;])[А-ЯЁ](?=[\s,;]|$)/g, '$1').replace(/^[\s,;]+/, '').trim();
+        // chú thích ngắn (sự, cái, một cách…) đọc liền mạch; chú thích dài thì ngắt hơi
+        return kept.split(/\s+/).length <= 3 ? ' ' + kept + ' ' : ', ' + kept + ', ';
+    });
+    for (let k = 0; k < 3 && /\([^()]*\)/.test(t); k++) t = doParens(t);        // ngoặc lồng nhau: xử lý từ trong ra
+    t = t.replace(/(^|\s)знач\./gi, '$1значение');
+    t = t.replace(ABBR_RE, '$1');
+    t = t.replace(/(^|\s)\d{1,2}°?\*?[a-f]['″]?(?=[\s,.;]|$)/g, '$1');     // mã biến cách kiểu 4f, 1a
+    // dấu không đọc thành tiếng
+    t = t.replace(/\.{2,}|…/g, ', ')
+         .replace(/[()[\]{}«»“”"„<>]/g, ', ')
+         .replace(/\s[—–-]\s|→|·|\|/g, ', ')
+         .replace(/[\\\/=*#_^]/g, ' ');
+    // số thứ tự đầu mục (1. 2. a. b.) không đọc "một chấm"
+    t = t.replace(/(^|[.;:,]\s*)(?:\d{1,2}|[a-hđ])[.)](?=[\s.,;:]|$)/gi, '$1');
+    // gộp các dấu ngắt liền nhau
+    t = t.replace(/\s*[,;:]\s*([.!?])/g, '$1');
+    t = t.replace(/\s*([.;:!?])(?:\s*[.,;:!?])+/g, '$1 ').replace(/\s*,(?:\s*,)+/g, ', ');
+    t = t.replace(/\s+([.,;:!?])/g, '$1').replace(/^[\s.,;:!?]+/, '');
+    t = t.replace(/\s+/g, ' ').trim();
+    return t;
 }
+const hasSpeakable = (s) => /[\p{L}\p{N}]/u.test(s);
 
 function splitSmart(text, lang) {
-    const rawSegments = text.split(/([.;:?!])/);
+    const rawSegments = text.split(/([.;:?!。！？；])/);
     const results = [];
     let buffer = '';
+    const push = () => { const b = buffer.trim().replace(/^[.,;:!?。，、]+\s*/, ''); if (hasSpeakable(b)) results.push({ text: b, lang }); buffer = ''; };
     for (const part of rawSegments) {
         buffer += part;
-        if ((buffer.length > 20 && /[.;:?!]/.test(part)) || buffer.length > 150) {
-            if (buffer.trim()) results.push({ text: buffer.trim(), lang });
-            buffer = '';
-        }
+        if ((buffer.length > 20 && /[.;:?!。！？；]/.test(part)) || buffer.length > 150) push();
     }
-    if (buffer.trim()) results.push({ text: buffer.trim(), lang });
+    push();
     return results;
 }
 
@@ -1841,7 +1946,7 @@ function parseMixedText(text) {
     if (!text) return [];
     if (LANG === 'en') {
         const out = [];
-        for (const chunk of text.split(/(?<=[.;:!?—•()])\s*|\s+—\s+/)) {
+        for (const chunk of text.split(/(?<=[.;:!?—•(),])\s*|\s+—\s+/)) {
             if (!chunk || !chunk.trim()) continue;
             const lang = VI_CHARS.test(chunk) ? 'vi-VN' : L.tts;
             const last = out[out.length - 1];
@@ -1875,7 +1980,8 @@ function getDataFromCard(card) {
     const meaningEl = card.querySelector('.meaning-wrapper');
     if (meaningEl) {
         const clone = meaningEl.cloneNode(true);
-        clone.querySelectorAll('.ipa, .meta, .zh-def, .hv, .src').forEach((n) => n.remove());
+        clone.querySelectorAll('.ipa, .meta, .src').forEach((n) => n.remove());          // pinyin/IPA, bộ thủ: không đọc
+        clone.querySelectorAll('.hv').forEach((n) => { n.textContent = n.textContent.toLowerCase(); });  // "ĐÍCH" → "đích", không đánh vần
         document.body.appendChild(clone); clone.style.cssText = 'position:absolute;left:-9999px';
         const raw = clone.innerText;
         clone.remove();
