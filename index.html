@@ -6,6 +6,7 @@
     <title>Từ Điển Tiếng Nga thông dụng – 50k từ</title>
     <meta name="description" content="Tra cứu 50.000 từ tiếng Nga thông dụng nhất với nghĩa tiếng Việt, nghe phát âm, dùng được offline.">
     <meta name="theme-color" content="#0d6efd">
+    <meta name="referrer" content="no-referrer">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -417,6 +418,13 @@
                     <label class="form-label">Tốc độ đọc: <span id="rateValue">1.0</span>x</label>
                     <input type="range" class="form-range" min="0.5" max="1.5" step="0.1" id="rateRange" value="1.0" oninput="saveVoiceSettings()">
                 </div>
+
+                <h6 class="fw-bold">📴 Khi tắt màn hình / chuyển app</h6>
+                <select id="bgVoiceSelect" class="form-select mb-1" onchange="setBgVoiceMode(this.value)">
+                    <option value="cloud">Tự chuyển sang giọng Google để đọc tiếp (cần mạng) — nên dùng trên điện thoại</option>
+                    <option value="system">Giữ giọng của máy (trên điện thoại có thể bị dừng)</option>
+                </select>
+                <div class="small text-muted mb-4">Android thường không cho giọng của máy (Samsung, Google…) đọc khi màn hình tắt. Bật lựa chọn đầu: lúc tắt màn hình web đọc bằng giọng Google, mở màn hình lên lại tự quay về giọng máy anh chọn ở trên.</div>
 
                 <h6 class="fw-bold">🕘 Lịch sử</h6>
                 <button class="btn btn-outline-danger btn-sm" onclick="clearHistory()">Xoá lịch sử tra</button>
@@ -1513,6 +1521,7 @@ function setTheme(t) {
     try { localStorage.setItem('theme', t); } catch (e) {}
 }
 window.openSettings = function () {
+    $('bgVoiceSelect').value = bgVoiceMode;
     $('darkSwitch').checked = document.documentElement.getAttribute('data-bs-theme') === 'dark';
     populateVoiceList();
     refreshOfflineStatus();
@@ -1561,8 +1570,7 @@ window.testVoice = function (which) {
     stopPlayAll();
     const sample = { ru: 'Здравствуйте! Это проверка голоса.', en: 'Hello! This is a voice test.', zh: '你好！这是语音测试。' }[LANG];
     const segs = which === 'vi' ? [{ text: 'Xin chào! Đây là giọng đọc tiếng Việt.', lang: 'vi-VN' }] : [{ text: sample, lang: L.tts }];
-    speechSynthesis.cancel();
-    speakSegments(segs, 0, null);
+    speakQueue(segs, null);
 };
 if (window.speechSynthesis) {
     if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.addEventListener('voiceschanged', populateVoiceList);
@@ -1702,34 +1710,134 @@ let currentCardIndex = -1;
 window.currentUtterance = null;
 let lastSpeechActivity = 0;
 
-function speakSegments(segments, index = 0, onComplete = null) {
-    if (!isPlayingAll && onComplete) return;
-    if (index >= segments.length) { window.currentUtterance = null; if (onComplete) onComplete(); return; }
-    const segment = segments[index];
-    if (!segment.text || !hasSpeakable(segment.text)) { speakSegments(segments, index + 1, onComplete); return; }
-    const u = new SpeechSynthesisUtterance(segment.text);
-    u.lang = segment.lang;
-    let targetVoice = null;
-    if (!availableVoices.length && window.speechSynthesis) availableVoices = speechSynthesis.getVoices();
-    if (u.lang === L.tts && selectedRuVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedRuVoiceURI);
-    else if (u.lang === 'vi-VN' && selectedViVoiceURI) targetVoice = availableVoices.find((v) => v.voiceURI === selectedViVoiceURI);
-    if (targetVoice) u.voice = targetVoice;
-    u.rate = (u.lang === 'vi-VN') ? speechRate * 0.9 : speechRate;
+// =====================================================================
+//  BỘ PHÁT GIỌNG ĐỌC
+//  Một hàng đợi các đoạn (mỗi đoạn một thứ tiếng). Mỗi đoạn đọc bằng:
+//   • giọng của máy (Web Speech: Samsung, Google… theo cài đặt máy) — khi màn hình đang mở;
+//   • giọng Google phát qua <audio> — khi màn hình tắt / chuyển app (tuỳ chọn). Android cho phép
+//     trình phát âm thanh chạy nền, còn Web Speech thì hay bị dừng khi tắt màn hình.
+//  Mỗi lần dừng/chuyển đều đổi "vé" (token): tín hiệu kết thúc đến muộn của câu cũ bị bỏ qua.
+// =====================================================================
+let playToken = 0;
+let queue = null;                 // {segments, index, onComplete, token, retries}
+let failStreak = 0;
+let cloudBroken = false;          // giọng Google lỗi liên tục → thôi dùng
+let engineNow = null;             // 'system' | 'cloud' — đoạn đang đọc dùng cách nào
+const isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let bgVoiceMode = store.get('bgVoiceMode', isMobile ? 'cloud' : 'system');
+const useCloudVoice = () => document.hidden && bgVoiceMode === 'cloud' && navigator.onLine && !cloudBroken && isPlayingAll;
+const GTTS_LANG = { 'ru-RU': 'ru', 'en-US': 'en', 'zh-CN': 'zh-CN', 'vi-VN': 'vi' };
+
+function speakQueue(segments, onComplete) {
+    cancelSpeech();
+    queue = { segments, index: 0, onComplete, token: ++playToken, retries: 0 };
+    nextSegment();
+}
+function cancelSpeech() {
+    playToken++;
+    queue = null;
+    engineNow = null;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    if (bgAudio && bgAudio.dataset.mode === 'speech') { try { bgAudio.onended = bgAudio.onerror = null; bgAudio.pause(); } catch (e) {} }
+}
+function nextSegment() {
+    const q = queue;
+    if (!q || q.token !== playToken) return;
+    if (q.index >= q.segments.length) { queue = null; engineNow = null; if (q.onComplete) q.onComplete(); return; }
+    const seg = q.segments[q.index];
+    if (!seg.text || !hasSpeakable(seg.text)) { q.index++; nextSegment(); return; }
+    const tok = q.token;
+    const startedAt = Date.now();
+    const done = (ok) => {
+        if (queue !== q || q.token !== tok) return;          // tín hiệu cũ: bỏ qua
+        lastSpeechActivity = Date.now();
+        if (ok) { failStreak = 0; q.retries = 0; q.index++; nextSegment(); return; }
+        // lỗi: thử lại đoạn này 1 lần, rồi mới bỏ qua; lỗi dồn dập thì dừng hẳn (không đọc lướt qua cả danh sách)
+        failStreak = Date.now() - startedAt < 1500 ? failStreak + 1 : 1;
+        if (failStreak >= 6) {
+            stopPlayAll();
+            toast(document.hidden ? 'Máy không cho đọc khi tắt màn hình — mở ⚙️ để bật giọng Google chạy nền' : 'Máy chưa đọc được — thử chọn giọng khác trong ⚙️', 5000);
+            return;
+        }
+        if (q.retries++ < 1) { setTimeout(nextSegment, 300); return; }
+        q.retries = 0; q.index++; nextSegment();
+    };
+    lastSpeechActivity = Date.now();
+    if (useCloudVoice()) cloudSpeak(seg, done);
+    else systemSpeak(seg, done);
+}
+function systemSpeak(seg, done) {
+    engineNow = 'system';
+    if (!window.speechSynthesis) { done(false); return; }
+    setBgSilent();
+    const u = new SpeechSynthesisUtterance(seg.text);
+    u.lang = seg.lang;
+    if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
+    let v = null;
+    if (u.lang === L.tts && selectedRuVoiceURI) v = availableVoices.find((x) => x.voiceURI === selectedRuVoiceURI);
+    else if (u.lang === 'vi-VN' && selectedViVoiceURI) v = availableVoices.find((x) => x.voiceURI === selectedViVoiceURI);
+    if (v) u.voice = v;
+    u.rate = u.lang === 'vi-VN' ? speechRate * 0.9 : speechRate;
     window.currentUtterance = u;   // giữ tham chiếu để Chrome không ngắt giữa chừng
-    u.onend = () => { lastSpeechActivity = Date.now(); speakSegments(segments, index + 1, onComplete); };
     u.onstart = () => { lastSpeechActivity = Date.now(); };
-    u.onerror = (e) => { console.warn('Lỗi TTS (bỏ qua và đọc tiếp):', e.error); speakSegments(segments, index + 1, onComplete); };
+    u.onend = () => done(true);
+    u.onerror = (e) => {
+        if (e.error === 'interrupted' || e.error === 'canceled') return;   // do chính web dừng/chuyển
+        console.warn('Lỗi giọng máy:', e.error); done(false);
+    };
     speechSynthesis.speak(u);
+}
+// Giọng Google qua trình phát âm thanh (cần mạng): mỗi lần tối đa ~180 ký tự
+function splitForCloud(text) {
+    const out = []; let rest = text.trim();
+    while (rest.length > 180) {
+        let cut = Math.max(rest.lastIndexOf(', ', 180), rest.lastIndexOf('，', 180), rest.lastIndexOf(' ', 180));
+        if (cut < 60) cut = 180;
+        out.push(rest.slice(0, cut + 1).trim()); rest = rest.slice(cut + 1).trim();
+    }
+    if (rest) out.push(rest);
+    return out;
+}
+let cloudFails = 0;
+function cloudSpeak(seg, done) {
+    engineNow = 'cloud';
+    const parts = splitForCloud(seg.text);
+    const tl = GTTS_LANG[seg.lang] || 'vi';
+    const rate = seg.lang === 'vi-VN' ? speechRate * 0.95 : speechRate;
+    let k = 0;
+    const playPart = () => {
+        if (k >= parts.length) { done(true); return; }
+        const a = ensureBgAudio();
+        a.dataset.mode = 'speech';
+        a.loop = false;
+        a.onended = () => { lastSpeechActivity = Date.now(); k++; playPart(); };
+        a.onerror = () => {
+            if (++cloudFails >= 3) { cloudBroken = true; toast('Không tải được giọng Google (mạng?) — quay về giọng máy', 4000); }
+            a.onended = a.onerror = null;
+            done(false);
+        };
+        a.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${tl}&q=${encodeURIComponent(parts[k])}`;
+        a.playbackRate = Math.max(0.5, Math.min(2, rate));
+        a.play().then(() => { cloudFails = 0; lastSpeechActivity = Date.now(); }).catch(() => { if (a.onerror) a.onerror(); });
+    };
+    playPart();
+}
+// Chuyển cách đọc ngay giữa chừng: đọc lại đúng đoạn đang dở bằng cách mới
+function restartCurrentSegment() {
+    const q = queue;
+    if (!q) return;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    if (bgAudio && bgAudio.dataset.mode === 'speech') { try { bgAudio.onended = bgAudio.onerror = null; bgAudio.pause(); } catch (e) {} }
+    q.token = ++playToken;
+    nextSegment();
 }
 
 window.speak = function (text, lemma = '', stem = '', onComplete = null) {
-    if (!window.speechSynthesis) { toast('Trình duyệt không hỗ trợ đọc to'); return; }
-    speechSynthesis.cancel();
+    if (!window.speechSynthesis && !isPlayingAll) { toast('Trình duyệt không hỗ trợ đọc to'); return; }
     const cleanedText = cleanTextForSpeech(text, lemma, stem);
-    if (!cleanedText) { if (onComplete) onComplete(); return; }
-    const segments = parseMixedText(cleanedText);
-    if (!segments.length) { if (onComplete) onComplete(); return; }
-    speakSegments(segments, 0, onComplete);
+    const segments = cleanedText ? parseMixedText(cleanedText) : [];
+    if (!segments.length) { cancelSpeech(); if (onComplete) onComplete(); return; }
+    speakQueue(segments, onComplete);
 };
 
 // Đang đọc gì: null | 'all' (cả trang) | 'card' (một thẻ)
@@ -1757,11 +1865,10 @@ function playNextCardRecursive() {
         if (renderedCount < currentData.length) {
             renderNextBatch().then(() => { if (isPlayingAll && playMode === 'all') playNextCardRecursive(); });
             return;
-        } else {
-            stopPlayAll();
-            toast('Đã đọc hết!');
-            return;
         }
+        stopPlayAll();
+        toast('Đã đọc hết!');
+        return;
     }
     const card = allCards[currentCardIndex];
     if (!card) { stopPlayAll(); return; }
@@ -1785,7 +1892,7 @@ function startPlayAll() {
     stopPlayAll();
     const allCards = document.querySelectorAll('.word-card');
     if (!allCards.length) return;
-    isPlayingAll = true; playMode = 'all';
+    isPlayingAll = true; playMode = 'all'; failStreak = 0; cloudBroken = false; cloudFails = 0;
     const btn = $('btnPlayAll'); btn.innerHTML = '⏹'; btn.classList.add('playing-state');
     if (currentCardIndex < 0 || currentCardIndex >= allCards.length) currentCardIndex = 0;
     startBackgroundAudio(L.title);
@@ -1793,17 +1900,16 @@ function startPlayAll() {
 }
 function stopPlayAll() {
     isPlayingAll = false; playMode = null; playingCardId = null;
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    cancelSpeech();
     const btn = $('btnPlayAll'); btn.innerHTML = '▶'; btn.classList.remove('playing-state');
     document.querySelectorAll('.word-card .btn-info.playing-state').forEach((b) => { b.innerHTML = b.dataset.icon || '🎧'; b.classList.remove('playing-state'); });
     document.querySelectorAll('.reading-active').forEach((el) => el.classList.remove('reading-active'));
     stopBackgroundAudio();
 }
 
-// ---------- Đọc tiếp khi tắt màn hình ----------
-// Phát một đoạn âm thanh gần như im lặng, lặp lại, để hệ điều hành coi trang là "đang phát media":
-// trang không bị ngủ, có điều khiển trên màn hình khoá, và bộ hẹn giờ không bị làm chậm.
-let bgAudio = null, keepAliveTimer = null;
+// ---------- Trình phát nền: giữ trang "đang phát media" + điều khiển trên màn hình khoá ----------
+// Lúc đọc bằng giọng máy: phát lặp một đoạn gần như im lặng. Lúc đọc bằng giọng Google: phát chính giọng đó.
+let bgAudio = null, keepAliveTimer = null, silentUrl = null;
 function makeQuietWavUrl(seconds = 2, rate = 8000) {
     const n = seconds * rate, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
     const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
@@ -1814,15 +1920,28 @@ function makeQuietWavUrl(seconds = 2, rate = 8000) {
     for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round((Math.random() * 2 - 1) * 24), true); // ~ -67 dB: tai không nghe thấy, nhưng Chrome vẫn coi là đang phát
     return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
+function ensureBgAudio() {
+    if (!bgAudio) {
+        silentUrl = makeQuietWavUrl();
+        bgAudio = new Audio(); bgAudio.setAttribute('playsinline', ''); bgAudio.preload = 'auto';
+        // giọng máy chiếm loa có thể làm hệ thống tạm dừng âm nền → phát lại nếu vẫn đang đọc
+        bgAudio.addEventListener('pause', () => {
+            if (isPlayingAll && bgAudio.dataset.mode === 'silent') setTimeout(() => { if (isPlayingAll && bgAudio.paused && bgAudio.dataset.mode === 'silent') bgAudio.play().catch(() => {}); }, 600);
+        });
+    }
+    return bgAudio;
+}
+function setBgSilent() {
+    const a = ensureBgAudio();
+    if (!isPlayingAll) return;
+    if (a.dataset.mode !== 'silent') {
+        a.onended = a.onerror = null;
+        a.dataset.mode = 'silent'; a.loop = true; a.playbackRate = 1; a.src = silentUrl;
+    }
+    if (a.paused) a.play().catch(() => {});
+}
 function startBackgroundAudio(title) {
-    try {
-        if (!bgAudio) {
-            bgAudio = new Audio(makeQuietWavUrl()); bgAudio.loop = true; bgAudio.setAttribute('playsinline', '');
-            // giọng đọc chiếm loa có thể làm hệ thống tạm dừng âm nền → phát lại nếu vẫn đang đọc
-            bgAudio.addEventListener('pause', () => { if (isPlayingAll) setTimeout(() => { if (isPlayingAll) bgAudio.play().catch(() => {}); }, 500); });
-        }
-        bgAudio.play().catch(() => {});
-    } catch (e) {}
+    try { setBgSilent(); } catch (e) {}
     updateMediaSession(title);
     if ('mediaSession' in navigator) {
         try {
@@ -1831,25 +1950,24 @@ function startBackgroundAudio(title) {
             navigator.mediaSession.setActionHandler('pause', stop);
             navigator.mediaSession.setActionHandler('stop', stop);
             navigator.mediaSession.setActionHandler('play', () => { if (!playMode) startPlayAll(); });
-            navigator.mediaSession.setActionHandler('nexttrack', () => { if (playMode === 'all') { currentCardIndex++; speechSynthesis.cancel(); playNextCardRecursive(); } });
-            navigator.mediaSession.setActionHandler('previoustrack', () => { if (playMode === 'all') { currentCardIndex = Math.max(0, currentCardIndex - 1); speechSynthesis.cancel(); playNextCardRecursive(); } });
+            navigator.mediaSession.setActionHandler('nexttrack', () => { if (playMode === 'all') { currentCardIndex++; cancelSpeech(); playNextCardRecursive(); } });
+            navigator.mediaSession.setActionHandler('previoustrack', () => { if (playMode === 'all') { currentCardIndex = Math.max(0, currentCardIndex - 1); cancelSpeech(); playNextCardRecursive(); } });
         } catch (e) {}
     }
     lastSpeechActivity = Date.now();
     clearInterval(keepAliveTimer);
+    // Canh chừng: im lặng quá lâu → đọc lại đúng đoạn đang dở (không đọc lại cả thẻ, không dùng pause/resume vì làm hỏng giọng đọc trên Android)
     keepAliveTimer = setInterval(() => {
-        if (!isPlayingAll || !window.speechSynthesis) return;
-        if (speechSynthesis.paused) speechSynthesis.resume();          // Android hay tự "pause" khi tắt màn hình
-        // bị kẹt (không nói gì quá 8 giây) → đọc lại thẻ hiện tại
-        if (playMode === 'all' && !speechSynthesis.speaking && !speechSynthesis.pending && Date.now() - lastSpeechActivity > 8000) {
-            lastSpeechActivity = Date.now();
-            playNextCardRecursive();
-        }
+        if (!isPlayingAll) return;
+        const idle = Date.now() - lastSpeechActivity;
+        if (queue && engineNow === 'system' && !speechSynthesis.speaking && !speechSynthesis.pending && idle > 4000) { lastSpeechActivity = Date.now(); restartCurrentSegment(); }
+        else if (queue && engineNow === 'cloud' && bgAudio && bgAudio.paused && idle > 8000) { lastSpeechActivity = Date.now(); restartCurrentSegment(); }
+        else if (!queue && playMode === 'all' && idle > 6000) { lastSpeechActivity = Date.now(); playNextCardRecursive(); }
     }, 2000);
 }
 function stopBackgroundAudio() {
     clearInterval(keepAliveTimer); keepAliveTimer = null;
-    if (bgAudio) { try { bgAudio.pause(); } catch (e) {} }
+    if (bgAudio) { try { bgAudio.onended = bgAudio.onerror = null; bgAudio.pause(); bgAudio.dataset.mode = ''; } catch (e) {} }
     if ('mediaSession' in navigator) { try { navigator.mediaSession.playbackState = 'none'; navigator.mediaSession.metadata = null; } catch (e) {} }
 }
 function updateMediaSession(title) {
@@ -1861,14 +1979,22 @@ function updateMediaSession(title) {
         });
     } catch (e) {}
 }
-// quay lại màn hình: nếu đang đọc mà bị dừng giữa chừng thì đọc tiếp
+// Tắt màn hình / chuyển app: chuyển ngay đoạn đang đọc sang giọng Google (nếu bật).
+// Mở lại: đoạn Google đang phát đọc nốt, các đoạn sau quay về giọng máy; bị dừng giữa chừng thì đọc tiếp.
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden || !isPlayingAll || !window.speechSynthesis) return;
-    if (speechSynthesis.paused) speechSynthesis.resume();
-    if (playMode === 'all' && !speechSynthesis.speaking && !speechSynthesis.pending) playNextCardRecursive();
+    if (!isPlayingAll) return;
+    if (document.hidden) {
+        if (queue && engineNow === 'system' && useCloudVoice()) restartCurrentSegment();
+        return;
+    }
     const cur = document.querySelector('.reading-active');
     if (cur) cur.scrollIntoView({ block: 'center' });
+    if (queue && engineNow === 'system' && window.speechSynthesis && !speechSynthesis.speaking && !speechSynthesis.pending) restartCurrentSegment();
+    else if (!queue && playMode === 'all') playNextCardRecursive();
 });
+window.setBgVoiceMode = function (v) {
+    bgVoiceMode = v; store.set('bgVoiceMode', v);
+};
 
 // Chữ viết tắt ngữ pháp/lĩnh vực trong từ điển: bỏ khi đọc (người đọc không đọc "мест. неопр.")
 const RU_ABBR = ('числ знач вводн сл усил сущ прил нареч мест неопр личн притяж указат определит вопр относ возвр разг перен ' +
